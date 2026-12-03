@@ -38,12 +38,17 @@ async function renderNote(page: Page, instrument: string, midi: number, seconds 
 
 test('bundled sets are offered for every column and listed with their licences', async ({ page }) => {
   const all = page.getByLabel('Instrument for all columns');
-  for (const name of ['Built-in synthesiser', 'Upright piano', 'Kalimba', 'Recorder (flute)', 'Xylophone']) {
+  for (const name of [
+    'Built-in synthesiser', 'Upright piano', 'Kalimba', 'Recorder (flute)', 'Xylophone', 'Marimba', 'Strings (cello and violin)',
+    'Bells', 'Glass harmonica', 'Choir (“ah”)', 'Theremin', 'Drum kit',
+  ]) {
     await expect(all.locator('option', { hasText: name })).toHaveCount(1);
   }
   await page.getByText('Sound sets and their licences').click();
   await expect(page.locator('.licences')).toContainText('Kalimba: CC0-1.0');
   await expect(page.locator('.licences')).toContainText('Built-in synthesiser: part of Datenrolle (MIT licence)');
+  await expect(page.locator('.licences')).toContainText('Marimba: Free for any use (University of Iowa MIS)');
+  await expect(page.locator('.licences')).toContainText('Theremin: part of Datenrolle (MIT licence), computed');
 
   await all.selectOption({ label: 'Kalimba' });
   await expect(page.locator('.sound-panel [role=status]').first()).toContainText('Kalimba is ready', { timeout: 15000 });
@@ -66,7 +71,7 @@ test('switching sets changes the rendered audio', async ({ page }) => {
       const buf: AudioBuffer = await D.render(table, s, { sampleRate: 44100, tail: 0.5 });
       return buf.getChannelData(0);
     };
-    const sets = ['', 'piano', 'kalimba', 'recorder', 'xylophone'];
+    const sets = ['', 'piano', 'kalimba', 'recorder', 'xylophone', 'marimba', 'strings', 'bells', 'glass', 'choir', 'theremin', 'drums'];
     const bufs = [];
     for (const s of sets) bufs.push(await renderWith(s));
     const rms = (x: Float32Array) => Math.sqrt(x.reduce((a, v) => a + v * v, 0) / x.length);
@@ -76,18 +81,24 @@ test('switching sets changes the rendered audio', async ({ page }) => {
       for (let i = 0; i < n; i++) { xy += x[i] * y[i]; xx += x[i] * x[i]; yy += y[i] * y[i]; }
       return xy / Math.sqrt(xx * yy);
     };
-    const pairs: number[] = [];
-    for (let i = 0; i < bufs.length; i++) for (let j = i + 1; j < bufs.length; j++) pairs.push(corr(bufs[i], bufs[j]));
-    return { levels: bufs.map(rms), lengths: bufs.map((b) => b.length), maxCorr: Math.max(...pairs.map(Math.abs)) };
+    const pairs: [string, number][] = [];
+    for (let i = 0; i < bufs.length; i++) for (let j = i + 1; j < bufs.length; j++) pairs.push([`${sets[i] || 'synth'}/${sets[j] || 'synth'}`, Math.abs(corr(bufs[i], bufs[j]))]);
+    pairs.sort((a, b) => b[1] - a[1]);
+    return { levels: bufs.map(rms), lengths: bufs.map((b) => b.length), top: pairs.slice(0, 4) };
   });
-  console.log('levels', result.levels.map((v) => v.toFixed(3)).join(' '), 'max correlation', result.maxCorr.toFixed(3));
-  // Every set makes sound, every render has the same length (same timing), and no two sets sound alike.
+  console.log('levels', result.levels.map((v) => v.toFixed(3)).join(' '), 'most alike', JSON.stringify(result.top));
+  // Every set makes sound, every render has the same length (same timing), and no two renders are the same.
+  // Near-pure tones at the same pitch (the synthesiser, glass harmonica, and marimba) share much of their
+  // waveform, so the limit is 0.8; a set that silently fell back to the synthesiser would give 1.
   for (const l of result.levels) expect(l).toBeGreaterThan(0.01);
   expect(new Set(result.lengths).size).toBe(1);
-  expect(result.maxCorr).toBeLessThan(0.5);
+  expect(result.top[0][1]).toBeLessThan(0.8);
 });
 
-for (const [inst, midi] of [['kalimba', 69], ['piano', 60], ['xylophone', 76], ['recorder', 79]] as const) {
+for (const [inst, midi] of [
+  ['kalimba', 69], ['piano', 60], ['xylophone', 76], ['recorder', 79], ['marimba', 64], ['strings', 50], ['strings', 76],
+  ['bells', 72], ['glass', 69], ['choir', 57], ['theremin', 67],
+] as const) {
   test(`${inst} plays MIDI note ${midi} at the right pitch`, async ({ page }) => {
     const { sr, left } = await renderNote(page, inst, midi);
     const f = 440 * Math.pow(2, (midi - 69) / 12);
@@ -161,4 +172,66 @@ test('a broken SoundFont gives a message and the synthesiser keeps playing', asy
   await expect(page.locator('.sound-panel [role=status]').first()).toContainText('broken.sf2 is not a SoundFont 2 file');
   const s = await page.evaluate(() => (window as any).datenrolle.getSettings());
   expect(s.columns.every((c: any) => c.instrument === '')).toBe(true);
+});
+
+test('the theremin slides from one note to the next, but not across a rest', async ({ page }) => {
+  const result = await page.evaluate(async () => {
+    const D = (window as any).datenrolle.engine;
+    await D.ensureInstrument('theremin');
+    const render = async (values: (number | null)[]) => {
+      const table = D.tableFromColumns({ v: values });
+      const s = D.settingsForTable(table);
+      // Voice mode, continuous scale: the lowest value is C4 (60), the highest G4 (67). Two rows per second.
+      Object.assign(s, { mode: 'voice', scale: 'continuous', lowNote: 60, highNote: 67, tempo: 2 });
+      s.columns[0].role = 'pitch';
+      s.columns[0].instrument = 'theremin';
+      const buf: AudioBuffer = await D.render(table, s, { sampleRate: 44100, tail: 0.3 });
+      return Array.from(buf.getChannelData(0));
+    };
+    return { legato: await render([1, 2]), apart: await render([1, null, 2]) };
+  });
+  const sr = 44100;
+  const g4 = 440 * Math.pow(2, -2 / 12);
+  const c4 = 440 * Math.pow(2, -9 / 12);
+  // Consecutive notes: the second note (starting at 0.5 s) begins near C4 and arrives at G4.
+  const early = zeroCrossingFrequency(result.legato, sr, Math.round(0.502 * sr), Math.round(0.53 * sr));
+  expect(early).toBeGreaterThan(c4 * 0.97);
+  expect(early).toBeLessThan(g4 * 0.95);
+  expect(zeroCrossingFrequency(result.legato, sr, Math.round(0.65 * sr), Math.round(0.9 * sr))).toBeCloseTo(g4, -1);
+  // After a rest the note starts at its own pitch.
+  expect(zeroCrossingFrequency(result.apart, sr, Math.round(1.004 * sr), Math.round(1.04 * sr))).toBeCloseTo(g4, -1);
+});
+
+test('the drum kit gives each column its own drum and explains itself', async ({ page }) => {
+  const result = await page.evaluate(async () => {
+    const D = (window as any).datenrolle.engine;
+    await D.ensureInstrument('drums');
+    // Roll mode, one hit per column on different rows: kick, snare, closed hi-hat.
+    const table = D.tableFromColumns({ a: [1, 0, 0, 0], b: [0, 1, 0, 0], c: [0, 0, 1, 0] });
+    const s = D.settingsForTable(table);
+    Object.assign(s, { mode: 'roll', tempo: 2 });
+    for (const c of s.columns) {
+      c.role = 'pitch';
+      c.instrument = 'drums';
+    }
+    const buf: AudioBuffer = await D.render(table, s, { sampleRate: 44100, tail: 0.3 });
+    return Array.from(buf.getChannelData(0));
+  });
+  const sr = 44100;
+  const brightness = (from: number) => {
+    let c = 0;
+    const a = Math.round(from * sr), b = Math.round((from + 0.05) * sr);
+    for (let i = a + 1; i < b; i++) if (result[i - 1] < 0 !== result[i] < 0) c++;
+    return (c / (b - a)) * (sr / 2);
+  };
+  const kick = brightness(0.005), snare = brightness(0.505), hat = brightness(1.005);
+  expect(kick).toBeLessThan(300);
+  expect(snare).toBeGreaterThan(kick * 3);
+  expect(hat).toBeGreaterThan(snare * 1.5);
+  // The kick dies away on its own, well before the snare.
+  const peak = (a: number, b: number) => Math.max(...result.slice(Math.round(a * sr), Math.round(b * sr)).map(Math.abs));
+  expect(peak(0.4, 0.45)).toBeLessThan(0.3 * peak(0, 0.15));
+
+  await page.getByLabel('Instrument for all columns').selectOption({ label: 'Drum kit' });
+  await expect(page.locator('.drum-hint')).toContainText('low values play low drums');
 });

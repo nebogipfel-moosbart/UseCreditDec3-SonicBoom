@@ -112,7 +112,7 @@ describe('MIDI export', () => {
     expect(bends.length).toBeGreaterThan(0);
   });
 
-  it('never uses the drum channel', () => {
+  it('never uses the drum channel for instruments other than the drum kit', () => {
     const many = tableFromColumns(Object.fromEntries(Array.from({ length: 12 }, (_, i) => [`c${i}`, [1, 2, 3]])));
     const s = settingsForTable(many);
     for (const c of s.columns) c.role = 'pitch';
@@ -121,5 +121,46 @@ describe('MIDI export', () => {
     const channels = new Set(midi.tracks.flat().filter((e) => e.status < 0xf0).map((e) => e.status & 0x0f));
     expect(channels.has(9)).toBe(false);
     expect(channels.size).toBe(12);
+  });
+
+  it('puts drum-kit columns on the drum channel with one General MIDI key per drum', () => {
+    const t = tableFromColumns({ a: [1, 0, 1, 1], b: [0, 1, 1, 0], c: [1, 1, 0, 1], d: [1, 0, 0, 1] });
+    const s = { ...settingsForTable(t), mode: 'roll' as const };
+    for (const c of s.columns) {
+      c.role = 'pitch';
+      c.instrument = 'drums';
+    }
+    s.columns[3].instrument = 'piano';
+    const roll = compileRoll(t, s);
+    const midi = readMidi(encodeMidi(roll, 4, { fromStep: 0, toStep: 4 }));
+    const tracks = midi.tracks.slice(1);
+    const onsOf = (tr: MidiEvent[]) => tr.filter((e) => (e.status & 0xf0) === 0x90);
+    // Columns a, b, c: kick (36), snare (38), closed hi-hat (42), all on channel 10 and without a program change.
+    for (const [i, key] of [[0, 36], [1, 38], [2, 42]] as const) {
+      const ons = onsOf(tracks[i]);
+      expect(ons.length).toBeGreaterThan(0);
+      for (const e of ons) {
+        expect(e.status & 0x0f).toBe(9);
+        expect(e.data[0]).toBe(key);
+      }
+      expect(tracks[i].some((e) => (e.status & 0xf0) === 0xc0)).toBe(false);
+    }
+    // Column d keeps its own channel and the piano program.
+    expect(onsOf(tracks[3]).every((e) => (e.status & 0x0f) !== 9)).toBe(true);
+    expect(tracks[3].find((e) => (e.status & 0xf0) === 0xc0)?.data[0]).toBe(GM_PROGRAM.piano);
+  });
+
+  it('gives the theremin portamento and every shipped instrument a General MIDI program', () => {
+    for (const id of ['piano', 'kalimba', 'recorder', 'xylophone', 'marimba', 'strings', 'bells', 'glass', 'choir', 'theremin']) {
+      expect(GM_PROGRAM[id], id).toBeGreaterThanOrEqual(0);
+    }
+    const t = tableFromColumns({ a: [1, 5, 3] });
+    const s = settingsForTable(t);
+    s.columns[0].role = 'pitch';
+    s.columns[0].instrument = 'theremin';
+    const midi = readMidi(encodeMidi(compileRoll(t, s), 4, { fromStep: 0, toStep: 3 }));
+    const cc = midi.tracks[1].filter((e) => (e.status & 0xf0) === 0xb0).map((e) => e.data[0]);
+    expect(cc).toContain(65);
+    expect(cc).toContain(5);
   });
 });

@@ -10,6 +10,7 @@ import { COLUMN_ROLES, defaultSettings, normalizeSettings } from '../model/setti
 import type { DataTable } from '../model/table';
 import { keyName, noteName } from '../playback/scales';
 import { ensureInstrument, instrumentInfo, listInstruments, type InstrumentInfo } from '../playback/instruments';
+import { DRUM_KIT_ID } from '../playback/kit';
 import { InstrumentLoadError, loadSampleFolder, loadSoundFont, type FolderFile } from '../instruments/loaders';
 import { getLang } from '../i18n';
 
@@ -335,6 +336,9 @@ export function createSoundPanel(host: SoundPanelHost): SoundPanel {
             ),
           )
         : '',
+      table && s.columns.some((c) => c.role === 'pitch' && c.instrument === DRUM_KIT_ID)
+        ? h('p', { class: 'hint drum-hint' }, t(s.mode === 'roll' ? 'drumHintRoll' : 'drumHintVoice'))
+        : '',
       h(
         'div',
         { class: 'button-row' },
@@ -388,7 +392,7 @@ export function createSoundPanel(host: SoundPanelHost): SoundPanel {
             {},
             h('strong', {}, instrumentLabel(i)),
             ': ',
-            i.licence ? i.licence : t('licenceUnknown'),
+            i.kind === 'builtin' ? t('synthLicence') : i.licence ? i.licence : t('licenceUnknown'),
             i.author ? ` · ${i.author}` : '',
             i.source ? [' · ', h('a', { href: i.source, target: '_blank', rel: 'noopener' }, t('sourceLink'))] : '',
           ),

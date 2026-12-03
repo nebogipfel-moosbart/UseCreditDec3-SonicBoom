@@ -1,0 +1,164 @@
+{
+  "format": "datenrolle-instrument/1",
+  "id": "marimba",
+  "name": {
+    "en": "Marimba",
+    "de": "Marimba"
+  },
+  "licence": "Free for any use (University of Iowa MIS)",
+  "licenceUrl": "https://theremin.music.uiowa.edu/MIS.html",
+  "author": "University of Iowa Electronic Music Studios (Lawrence Fritts); marimba with yarn mallets, recorded 2012",
+  "source": "https://theremin.music.uiowa.edu/MIS-Pitches-2012/MISMarimba2012.html",
+  "download": "https://theremin.music.uiowa.edu/sound%20files/MIS%20Pitches%20-%202014/",
+  "changes": "One recording every three semitones, silence before the note removed, mixed to mono, resampled to 32000 Hz, shortened to 1.6 s with a fade-out, tuned to equal temperament, and evened out in loudness by Datenrolle's build script.",
+  "release": 0.3,
+  "samples": [
+    {
+      "file": "C2.flac",
+      "root": 36,
+      "low": 0,
+      "high": 37,
+      "tune": -1.0
+    },
+    {
+      "file": "Eb2.flac",
+      "root": 39,
+      "low": 38,
+      "high": 40,
+      "tune": 91.0
+    },
+    {
+      "file": "Gb2.flac",
+      "root": 42,
+      "low": 41,
+      "high": 43,
+      "tune": -21.0
+    },
+    {
+      "file": "A2.flac",
+      "root": 45,
+      "low": 44,
+      "high": 46,
+      "tune": -11.0
+    },
+    {
+      "file": "C3.flac",
+      "root": 48,
+      "low": 47,
+      "high": 49,
+      "tune": -11.0
+    },
+    {
+      "file": "Eb3.flac",
+      "root": 51,
+      "low": 50,
+      "high": 52,
+      "tune": -15.0
+    },
+    {
+      "file": "Gb3.flac",
+      "root": 54,
+      "low": 53,
+      "high": 55,
+      "tune": -11.0
+    },
+    {
+      "file": "A3.flac",
+      "root": 57,
+      "low": 56,
+      "high": 58,
+      "tune": -13.0
+    },
+    {
+      "file": "C4.flac",
+      "root": 60,
+      "low": 59,
+      "high": 61,
+      "tune": -16.0
+    },
+    {
+      "file": "Eb4.flac",
+      "root": 63,
+      "low": 62,
+      "high": 64,
+      "tune": -10.0
+    },
+    {
+      "file": "Gb4.flac",
+      "root": 66,
+      "low": 65,
+      "high": 67,
+      "tune": -12.0
+    },
+    {
+      "file": "A4.flac",
+      "root": 69,
+      "low": 68,
+      "high": 70,
+      "tune": -14.0
+    },
+    {
+      "file": "C5.flac",
+      "root": 72,
+      "low": 71,
+      "high": 73,
+      "tune": -17.0
+    },
+    {
+      "file": "Eb5.flac",
+      "root": 75,
+      "low": 74,
+      "high": 76,
+      "tune": -18.0
+    },
+    {
+      "file": "Gb5.flac",
+      "root": 78,
+      "low": 77,
+      "high": 79,
+      "tune": -13.0
+    },
+    {
+      "file": "A5.flac",
+      "root": 81,
+      "low": 80,
+      "high": 82,
+      "tune": -16.0
+    },
+    {
+      "file": "C6.flac",
+      "root": 84,
+      "low": 83,
+      "high": 85,
+      "tune": -15.0
+    },
+    {
+      "file": "Eb6.flac",
+      "root": 87,
+      "low": 86,
+      "high": 88,
+      "tune": -19.0
+    },
+    {
+      "file": "Gb6.flac",
+      "root": 90,
+      "low": 89,
+      "high": 91,
+      "tune": -15.0
+    },
+    {
+      "file": "A6.flac",
+      "root": 93,
+      "low": 92,
+      "high": 94,
+      "tune": -22.0
+    },
+    {
+      "file": "C7.flac",
+      "root": 96,
+      "low": 95,
+      "high": 127,
+      "tune": -18.0
+    }
+  ]
+}

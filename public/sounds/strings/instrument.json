@@ -1,0 +1,162 @@
+{
+  "format": "datenrolle-instrument/1",
+  "id": "strings",
+  "name": {
+    "en": "Strings (cello and violin)",
+    "de": "Streicher (Cello und Violine)"
+  },
+  "licence": "Free for any use (University of Iowa MIS)",
+  "licenceUrl": "https://theremin.music.uiowa.edu/MIS.html",
+  "author": "University of Iowa Electronic Music Studios (Lawrence Fritts); cello (C2 to F#3) and violin (G3 and up), bowed, recorded 2012",
+  "source": "https://theremin.music.uiowa.edu/MIS-Pitches-2012/MISViolin2012.html",
+  "download": "https://theremin.music.uiowa.edu/sound%20files/MIS%20Pitches%20-%202014/",
+  "changes": "One recording every three semitones, silence before the note removed, mixed to mono, resampled to 32000 Hz, shortened to 2.4 s with a fade-out, tuned to equal temperament, and evened out in loudness by Datenrolle's build script.",
+  "release": 0.25,
+  "samples": [
+    {
+      "file": "C2.flac",
+      "root": 36,
+      "low": 0,
+      "high": 37,
+      "tune": -29.0
+    },
+    {
+      "file": "Eb2.flac",
+      "root": 39,
+      "low": 38,
+      "high": 40,
+      "tune": -23.0
+    },
+    {
+      "file": "Gb2.flac",
+      "root": 42,
+      "low": 41,
+      "high": 43,
+      "tune": 20.0
+    },
+    {
+      "file": "A2.flac",
+      "root": 45,
+      "low": 44,
+      "high": 46,
+      "tune": -31.0
+    },
+    {
+      "file": "C3.flac",
+      "root": 48,
+      "low": 47,
+      "high": 49,
+      "tune": -61.0
+    },
+    {
+      "file": "Eb3.flac",
+      "root": 51,
+      "low": 50,
+      "high": 52,
+      "tune": -29.0
+    },
+    {
+      "file": "Gb3.flac",
+      "root": 54,
+      "low": 53,
+      "high": 54,
+      "tune": -51.0
+    },
+    {
+      "file": "G3.flac",
+      "root": 55,
+      "low": 55,
+      "high": 56,
+      "tune": -9.0
+    },
+    {
+      "file": "Bb3.flac",
+      "root": 58,
+      "low": 57,
+      "high": 59,
+      "tune": 22.0
+    },
+    {
+      "file": "Db4.flac",
+      "root": 61,
+      "low": 60,
+      "high": 62,
+      "tune": -11.0
+    },
+    {
+      "file": "E4.flac",
+      "root": 64,
+      "low": 63,
+      "high": 65,
+      "tune": -3.0
+    },
+    {
+      "file": "G4.flac",
+      "root": 67,
+      "low": 66,
+      "high": 68
+    },
+    {
+      "file": "Bb4.flac",
+      "root": 70,
+      "low": 69,
+      "high": 71,
+      "tune": -5.0
+    },
+    {
+      "file": "Db5.flac",
+      "root": 73,
+      "low": 72,
+      "high": 74,
+      "tune": -21.0
+    },
+    {
+      "file": "E5.flac",
+      "root": 76,
+      "low": 75,
+      "high": 77,
+      "tune": -13.0
+    },
+    {
+      "file": "G5.flac",
+      "root": 79,
+      "low": 78,
+      "high": 80,
+      "tune": -14.0
+    },
+    {
+      "file": "Bb5.flac",
+      "root": 82,
+      "low": 81,
+      "high": 83,
+      "tune": -9.0
+    },
+    {
+      "file": "Db6.flac",
+      "root": 85,
+      "low": 84,
+      "high": 86,
+      "tune": -18.0
+    },
+    {
+      "file": "E6.flac",
+      "root": 88,
+      "low": 87,
+      "high": 89,
+      "tune": -5.0
+    },
+    {
+      "file": "G6.flac",
+      "root": 91,
+      "low": 90,
+      "high": 92
+    },
+    {
+      "file": "Bb6.flac",
+      "root": 94,
+      "low": 93,
+      "high": 127,
+      "tune": 13.0
+    }
+  ]
+}

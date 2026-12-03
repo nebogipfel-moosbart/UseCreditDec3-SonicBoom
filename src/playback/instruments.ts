@@ -29,9 +29,15 @@ export interface SampledInstrument {
   zones: SampleZone[];
   /** Release time in seconds: how long a note takes to fade after it ends. */
   release: number;
+  /** Seconds a note takes to slide up or down from the previous note of its column (theremin). */
+  glide?: number;
+  /** Drum kit: each zone is one drum at its own pitch, chosen by its General MIDI key; a hit always rings out. */
+  kit?: boolean;
 }
 
-export type InstrumentKind = 'bundled' | 'soundfont' | 'folder';
+/** bundled: recorded sets shipped with Datenrolle; builtin: computed by Datenrolle; soundfont and folder: loaded by the user. */
+export type InstrumentKind = 'bundled' | 'builtin' | 'soundfont' | 'folder';
+const KIND_ORDER: Record<InstrumentKind, number> = { bundled: 0, builtin: 1, soundfont: 2, folder: 2 };
 
 export interface InstrumentInfo {
   id: string;
@@ -75,8 +81,9 @@ export function registerLoadedInstrument(info: InstrumentInfo, inst: SampledInst
   changed();
 }
 
+/** Every instrument: recorded sets first, then computed ones, then those the user loaded (each group in the order added). */
 export function listInstruments(): InstrumentInfo[] {
-  return [...registry.values()].map((e) => e.info);
+  return [...registry.values()].map((e) => e.info).sort((a, b) => KIND_ORDER[a.kind] - KIND_ORDER[b.kind]);
 }
 
 export function instrumentInfo(id: string): InstrumentInfo | undefined {
@@ -141,6 +148,13 @@ export function brightnessCutoff(timbre: number, sampleRate: number): number {
   return Math.min(sampleRate / 2 - 100, 3000 * Math.pow(2, t * 6));
 }
 
+export interface SampleOptions {
+  /** Drum kits: the General MIDI key of the drum to play. */
+  key?: number;
+  /** Instruments that glide: the note to slide from. */
+  fromMidi?: number;
+}
+
 /** Schedule one sampled note. Same contract as the synthesiser's playNote. */
 export function playSample(
   ctx: BaseAudioContext,
@@ -149,13 +163,21 @@ export function playSample(
   note: NoteEvent,
   when: number,
   seconds: number,
+  opts: SampleOptions = {},
 ): ScheduledVoice | null {
-  const zone = pickZone(inst, note.midi);
+  const zone = inst.kit ? inst.zones.find((z) => z.root === opts.key) ?? inst.zones[0] : pickZone(inst, note.midi);
   if (!zone) return null;
   const src = ctx.createBufferSource();
   src.buffer = zone.buffer;
-  const rate = Math.pow(2, (note.midi - zone.root + zone.tune / 100) / 12);
-  src.playbackRate.value = rate;
+  // A drum plays at its own pitch; anything else is shifted from the zone's root to the note.
+  const rate = inst.kit ? Math.pow(2, zone.tune / 1200) : Math.pow(2, (note.midi - zone.root + zone.tune / 100) / 12);
+  if (inst.glide && opts.fromMidi !== undefined && opts.fromMidi !== note.midi) {
+    const from = Math.pow(2, (opts.fromMidi - zone.root + zone.tune / 100) / 12);
+    src.playbackRate.setValueAtTime(from, when);
+    src.playbackRate.exponentialRampToValueAtTime(rate, when + Math.min(inst.glide, Math.max(0.01, seconds / 2)));
+  } else {
+    src.playbackRate.value = rate;
+  }
   const looped = zone.loopEnd > zone.loopStart + 0.001;
   if (looped) {
     src.loop = true;
@@ -170,7 +192,8 @@ export function playSample(
 
   const gain = ctx.createGain();
   const peak = SAMPLE_PEAK * zone.gain * (0.15 + 0.85 * note.velocity * note.velocity);
-  const len = Math.max(0.02, seconds);
+  // A drum hit rings out whatever the note length; the sample's own decay ends it.
+  const len = inst.kit ? zone.buffer.duration : Math.max(0.02, seconds);
   const end = when + len;
   const release = Math.max(0.02, inst.release);
   const g = gain.gain;

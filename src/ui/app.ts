@@ -5,6 +5,7 @@ import { createImportPanel } from './import-panel';
 import { createSoundPanel, ensureInstrumentsFor } from './sound-panel';
 import { onInstrumentsChange } from '../playback/instruments';
 import { registerBundledSets } from '../instruments/loaders';
+import { registerBuiltinInstruments } from '../instruments/builtin';
 import { EXAMPLES } from './examples';
 import type { ImportResult } from '../import/types';
 import type { DataTable } from '../model/table';
@@ -58,6 +59,7 @@ export function startApp(root: HTMLElement): void {
     getSettings: () => playback.getSettings(),
     getFileName: () => state.result?.fileName ?? '',
   });
+  registerBuiltinInstruments();
   registerBundledSets('sounds/').catch(() => {
     /* Without the bundled sets (for example from a file:// page) the synthesiser still plays. */
   });

@@ -72,6 +72,8 @@ export class CompiledRoll {
   readonly lanes: Lane[];
   readonly mode: 'roll' | 'voice';
   readonly scale: ScaleName;
+  /** Lowest and highest note the settings allow. */
+  readonly noteRange: { low: number; high: number };
   /** Scaled values per lane, indexed by sheet row. */
   readonly laneValues: Float32Array[];
   private readonly reverse: boolean;
@@ -87,6 +89,7 @@ export class CompiledRoll {
     this.rowCount = table.rowCount;
     this.mode = settings.mode;
     this.scale = settings.scale;
+    this.noteRange = { low: settings.lowNote, high: settings.highNote };
     this.reverse = settings.order === 'bottom-first';
     const byName = new Map(settings.columns.map((c) => [c.name, c]));
 

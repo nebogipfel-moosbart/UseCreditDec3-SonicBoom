@@ -40,6 +40,26 @@
       "licence": "CC0-1.0",
       "path": "sounds/xylophone/",
       "bytes": 214648
+    },
+    {
+      "id": "marimba",
+      "name": {
+        "en": "Marimba",
+        "de": "Marimba"
+      },
+      "licence": "Free for any use (University of Iowa MIS)",
+      "path": "sounds/marimba/",
+      "bytes": 449429
+    },
+    {
+      "id": "strings",
+      "name": {
+        "en": "Strings (cello and violin)",
+        "de": "Streicher (Cello und Violine)"
+      },
+      "licence": "Free for any use (University of Iowa MIS)",
+      "path": "sounds/strings/",
+      "bytes": 1340640
     }
   ]
 }

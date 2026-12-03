@@ -1,6 +1,7 @@
 #!/usr/bin/env python3
 """
-Builds the bundled sound sets in public/sounds/ from FreePats releases (CC0 1.0).
+Builds the bundled sound sets in public/sounds/ from FreePats releases (CC0 1.0) and from
+single-note recordings of the University of Iowa Musical Instrument Samples (free for any use).
 
 For each set: download the release archive, read its SFZ mapping, keep one sample per
 pitch zone (the layer that covers velocity 100, the first of any random alternates),
@@ -8,7 +9,7 @@ mix to mono, resample, trim, fade, normalise, and write FLAC files plus an
 instrument.json manifest and the original readme with its licence text.
 
 Needs: Python 3 with numpy and py7zr, ffmpeg. Run from the repository root:
-    python3 scripts/build-sound-sets.py /path/to/download-cache
+    python3 scripts/build-sound-sets.py /path/to/download-cache [set-id,set-id]
 The generated files are committed, so building the app needs no network.
 """
 import json
@@ -84,6 +85,55 @@ SETS = [
         "loop": False,
         "release": 0.3,
         "retune": True,
+    },
+]
+
+
+# Sets made from single-note recordings of the University of Iowa Musical Instrument Samples (MIS).
+# Their page says: "Since 1997, these recordings have been freely available on this website and may be
+# downloaded and used for any projects, without restrictions."
+UIOWA_PAGE = "https://theremin.music.uiowa.edu/MIS.html"
+UIOWA_TERMS = (
+    "University of Iowa Musical Instrument Samples (MIS), created by Lawrence Fritts, Director of the "
+    "Electronic Music Studios, University of Iowa. The MIS page (https://theremin.music.uiowa.edu/MIS.html) "
+    "states: \"Since 1997, these recordings have been freely available on this website and may be downloaded "
+    "and used for any projects, without restrictions.\""
+)
+UIOWA_BASE = "https://theremin.music.uiowa.edu/sound%20files/MIS%20Pitches%20-%202014/"
+NOTE_NAMES = ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"]
+
+
+def note_name(m):
+    return NOTE_NAMES[m % 12] + str(m // 12 - 1)
+
+
+NOTE_SETS = [
+    {
+        "id": "marimba",
+        "name": {"en": "Marimba", "de": "Marimba"},
+        "page": "https://theremin.music.uiowa.edu/MIS-Pitches-2012/MISMarimba2012.html",
+        "author": "University of Iowa Electronic Music Studios (Lawrence Fritts); marimba with yarn mallets, recorded 2012",
+        # (lowest root, highest root, file pattern); roots every 3 semitones
+        "ranges": [(36, 96, "Percussion/Marimba/Marimba.yarn.ff.{note}.stereo.aif")],
+        "rate": 32000,
+        "seconds": 1.6,
+        "fade": 0.6,
+        "release": 0.3,
+    },
+    {
+        "id": "strings",
+        "name": {"en": "Strings (cello and violin)", "de": "Streicher (Cello und Violine)"},
+        "page": "https://theremin.music.uiowa.edu/MIS-Pitches-2012/MISViolin2012.html",
+        "author": "University of Iowa Electronic Music Studios (Lawrence Fritts); cello (C2 to F#3) and violin (G3 and up), bowed, recorded 2012",
+        "ranges": [
+            (36, 54, "Strings/Cello/Cello.arco.ff.{string}.{note}.stereo.aif"),
+            (55, 96, "Strings/Violin/Violin.arco.ff.{string}.{note}.stereo.aif"),
+        ],
+        "strings": {"Cello": ["sulC", "sulG", "sulD", "sulA"], "Violin": ["sulG", "sulD", "sulA", "sulE"]},
+        "rate": 32000,
+        "seconds": 2.4,
+        "fade": 0.7,
+        "release": 0.25,
     },
 ]
 
@@ -290,10 +340,123 @@ def build(spec, cache):
     return {"id": spec["id"], "name": spec["name"], "licence": "CC0-1.0", "path": "sounds/%s/" % spec["id"], "bytes": size}
 
 
+def try_download(url, cache):
+    try:
+        return download(url, cache)
+    except Exception:
+        return None
+
+
+def pitch_near(x, rate, midi):
+    """Measured pitch (MIDI, fractional) near the expected note: the frequency within 100 cents whose
+    first six harmonics carry the most energy. Robust to vibrato and to strong overtones."""
+    seg = x[int(0.15 * rate): int(1.2 * rate)]
+    n = 1 << 19
+    spec = np.abs(np.fft.rfft(seg * np.hanning(len(seg)), n))
+    f0 = 440 * 2 ** ((midi - 69) / 12)
+    best, best_c = -1.0, 0
+    for c in range(-100, 101):
+        f = f0 * 2 ** (c / 1200)
+        score = 0.0
+        for k in range(1, 7):
+            b = k * f * n / rate
+            if b + 1 >= len(spec):
+                break
+            i = int(b)
+            score += (spec[i] + (b - i) * (spec[i + 1] - spec[i])) / k
+        if score > best:
+            best, best_c = score, c
+    return midi + best_c / 100
+
+
+def trim_start(x, rate):
+    """Cut the silence before the note, keeping 3 ms before it starts, so notes play on time."""
+    thresh = np.max(np.abs(x)) * 0.02
+    i = int(np.argmax(np.abs(x) > thresh))
+    return x[max(0, i - int(0.003 * rate)):]
+
+
+def build_notes(spec, cache):
+    out_dir = os.path.join(OUT, spec["id"])
+    os.makedirs(out_dir, exist_ok=True)
+    for f in os.listdir(out_dir):
+        os.remove(os.path.join(out_dir, f))
+    rate = spec["rate"]
+    items, used = [], []
+    for low, high, pattern in spec["ranges"]:
+        for root in range(low, high + 1, 3):
+            instrument = pattern.split("/")[1]
+            options = spec.get("strings", {}).get(instrument, [""])
+            path = None
+            for string in options:
+                url = UIOWA_BASE + pattern.format(note=note_name(root), string=string).replace(" ", "%20")
+                path = try_download(url, cache)
+                if path:
+                    break
+            if not path:
+                print("  no recording for", spec["id"], note_name(root))
+                continue
+            used.append(url)
+            x = trim_start(decode(path, rate), rate)
+            tune = round(-(pitch_near(x, rate, root) - root) * 100, 1)
+            n = int(spec["seconds"] * rate)
+            y = x[:n].copy()
+            f = int(spec["fade"] * rate)
+            if len(y) > f > 0:
+                y[-f:] *= np.linspace(1, 0, f) ** 2
+            items.append({"root": root, "tune": tune, "data": y, "src": os.path.basename(path)})
+    items.sort(key=lambda i: i["root"])
+    for k, i in enumerate(items):
+        i["lo"] = items[k - 1]["root"] + (i["root"] - items[k - 1]["root"]) // 2 + 1 if k > 0 else 0
+        i["hi"] = i["root"] + (items[k + 1]["root"] - i["root"]) // 2 if k + 1 < len(items) else 127
+    # Even out loudness across the range (recordings at one dynamic differ a lot from low to high).
+    for i in items:
+        i["data"] = i["data"] * (0.5 / max(1e-6, float(np.sqrt(np.mean(i["data"][: int(0.4 * rate)] ** 2))) * 4))
+    peak = max(float(np.max(np.abs(i["data"]))) for i in items)
+    gain = 0.89 / peak
+    samples = []
+    for i in items:
+        name = note_name(i["root"]).replace("#", "s") + ".flac"
+        encode(i["data"] * gain, rate, os.path.join(out_dir, name))
+        s = {"file": name, "root": i["root"], "low": i["lo"], "high": i["hi"]}
+        if abs(i["tune"]) >= 0.5:
+            s["tune"] = i["tune"]
+        samples.append(s)
+    licence = "Free for any use (University of Iowa MIS)"
+    manifest = {
+        "format": "datenrolle-instrument/1",
+        "id": spec["id"],
+        "name": spec["name"],
+        "licence": licence,
+        "licenceUrl": UIOWA_PAGE,
+        "author": spec["author"],
+        "source": spec["page"],
+        "download": UIOWA_BASE,
+        "changes": "One recording every three semitones, silence before the note removed, mixed to mono, resampled to %d Hz, shortened to %.1f s with a fade-out, tuned to equal temperament, and evened out in loudness by Datenrolle's build script." % (rate, spec["seconds"]),
+        "release": spec["release"],
+        "samples": samples,
+    }
+    with open(os.path.join(out_dir, "instrument.json"), "w", encoding="utf-8") as f:
+        json.dump(manifest, f, indent=2, ensure_ascii=False)
+    with open(os.path.join(out_dir, "SOURCE.TXT"), "w", encoding="utf-8") as f:
+        f.write(UIOWA_TERMS + "\n\nRecordings used (downloaded 2026-12-03):\n" + "\n".join(used) + "\n")
+    size = sum(os.path.getsize(os.path.join(out_dir, f)) for f in os.listdir(out_dir))
+    print(spec["id"], len(samples), "samples", round(size / 1024), "KiB")
+    return {"id": spec["id"], "name": spec["name"], "licence": licence, "path": "sounds/%s/" % spec["id"], "bytes": size}
+
+
 def main():
     cache = sys.argv[1] if len(sys.argv) > 1 else os.path.join(ROOT, ".sound-cache")
     os.makedirs(OUT, exist_ok=True)
-    index = [build(s, cache) for s in SETS]
+    only = sys.argv[2].split(",") if len(sys.argv) > 2 else None
+    index_path = os.path.join(OUT, "index.json")
+    old = {s["id"]: s for s in json.load(open(index_path))["sets"]} if only and os.path.exists(index_path) else {}
+    index = []
+    for spec in SETS + NOTE_SETS:
+        if only and spec["id"] not in only:
+            index.append(old[spec["id"]])
+            continue
+        index.append(build(spec, cache) if spec in SETS else build_notes(spec, cache))
     with open(os.path.join(OUT, "index.json"), "w", encoding="utf-8") as f:
         json.dump({"format": "datenrolle-sound-index/1", "sets": index}, f, indent=2, ensure_ascii=False)
 

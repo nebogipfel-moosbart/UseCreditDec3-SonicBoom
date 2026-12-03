@@ -16,7 +16,7 @@ All five required milestones meet their done-criteria, and all three optional it
 6. **Optional extras.**
    - **German interface**: everything is translated; a test checks that both languages have the same texts and placeholders.
    - **Offline and installable**: a small service worker stores the app on the first visit; a manifest and icons let browsers install it.
-   - **Double-click version**: `datenrolle.html` (about 4 MB) holds the whole app and works when opened straight from the disk, offline. It is committed at the top of the repository so the owner can download it from GitHub.
+   - **Double-click version**: `datenrolle.html` (about 6.5 MB since the new instruments) holds the whole app and works when opened straight from the disk, offline. It is committed at the top of the repository so the owner can download it from GitHub.
    - **MIDI export**: the notes as a Standard MIDI File, one track per column, checked note by note against playback and read correctly by an independent library.
 
 Also delivered: a README for non-developers with five steps in English and German, DEPENDENCIES.md with licence, release date, and size for every library and sound set, and DECISIONS.md with each decision, its reason, and the alternative (D1–D19 and D30 from this thread, D20–D29 from the playback thread).
@@ -38,12 +38,17 @@ Nothing required is incomplete. These are ideas for later, not started:
 - **Richer instruments.** The bundled sets use one loudness layer per note; more layers would make quiet and loud notes differ in colour, not only in volume.
 - **Background encoding.** MP3 and OGG encoding runs on the page in small steps; a worker would keep the page smoother during long exports.
 
+## After delivery: the owner's answers and requests
+
+The owner answered on 2026-12-03 between 08:26 and 08:46 UTC:
+
+- **Roll look:** keep the fixed reading line as the default (D20).
+- **Hosting:** yes to GitHub Pages. The owner made the repository public and changed the settings; the site is live at <https://nebogipfel-moosbart.github.io/UseCreditDec3-SonicBoom/> and updates with every push to `main` (D31).
+- **MP3 licence:** acceptable (D14). **Default file type:** MP3 (D17).
+- **Instruments:** "Add all of those, plus a Glass harmonica, if available. Would a Theremin be? Drumkit?" Done: a marimba and strings (cello and violin) recorded by the University of Iowa, free for any use, and computed bells, glass harmonica, choir, theremin (gliding between notes), and drum kit (one drum per column in roll mode) (D32 to D36). 122 unit tests and 52 browser tests pass.
+
 ## Questions for the owner
 
-1. **Look of the roll.** Your brief asked for a fixed reading line by default; the project instructions describe a line that moves down through the data. I followed the brief (D20). Which should be the default? The other stays one click away.
-2. **Default mode.** Datenrolle opens in voice mode (each column a melody), and switches to roll mode by itself when a file holds only presence data such as 0/1 (D6, D21). Is that the behaviour you want?
-3. **Pause.** Pressing Play after Pause starts again at the row where playback paused (D27). Should it instead continue mid-row?
-4. **Where should Datenrolle live?** Today you download `datenrolle.html` from the repository. Should I publish the multi-file version on GitHub Pages or your library's web space, so people can simply open an address? This needs your choice of host and a change to the repository settings.
-5. **MP3 and its licence.** The MP3 encoder (LAME) is under the GNU Lesser General Public Licence; Datenrolle keeps it as a separate, replaceable file, which that licence allows (D14). If your institution needs strictly permissive licences only, I can drop MP3 and keep OGG, WAV, and MIDI.
-6. **Default file type.** MP3 is preselected because it is small and opens everywhere (D17). Would you prefer WAV?
-7. **Instruments.** Are piano, kalimba, recorder, and xylophone the right four? Bells, marimba, strings, or a choir are possible if a public-domain set exists.
+1. **Default mode.** Datenrolle opens in voice mode (each column a melody), and switches to roll mode by itself when a file holds only presence data such as 0/1 (D6, D21). The owner is testing this.
+2. **Pause.** Pressing Play after Pause starts again at the row where playback paused (D27). Should it instead continue mid-row?
+3. **New instruments.** Do the computed bells, glass harmonica, choir, theremin, and drum kit sound right to you? Each can be tuned further (for example a brighter bell or a drier drum kit).

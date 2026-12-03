@@ -1,0 +1,24 @@
+University of Iowa Musical Instrument Samples (MIS), created by Lawrence Fritts, Director of the Electronic Music Studios, University of Iowa. The MIS page (https://theremin.music.uiowa.edu/MIS.html) states: "Since 1997, these recordings have been freely available on this website and may be downloaded and used for any projects, without restrictions."
+
+Recordings used (downloaded 2026-12-03):
+https://theremin.music.uiowa.edu/sound%20files/MIS%20Pitches%20-%202014/Percussion/Marimba/Marimba.yarn.ff.C2.stereo.aif
+https://theremin.music.uiowa.edu/sound%20files/MIS%20Pitches%20-%202014/Percussion/Marimba/Marimba.yarn.ff.Eb2.stereo.aif
+https://theremin.music.uiowa.edu/sound%20files/MIS%20Pitches%20-%202014/Percussion/Marimba/Marimba.yarn.ff.Gb2.stereo.aif
+https://theremin.music.uiowa.edu/sound%20files/MIS%20Pitches%20-%202014/Percussion/Marimba/Marimba.yarn.ff.A2.stereo.aif
+https://theremin.music.uiowa.edu/sound%20files/MIS%20Pitches%20-%202014/Percussion/Marimba/Marimba.yarn.ff.C3.stereo.aif
+https://theremin.music.uiowa.edu/sound%20files/MIS%20Pitches%20-%202014/Percussion/Marimba/Marimba.yarn.ff.Eb3.stereo.aif
+https://theremin.music.uiowa.edu/sound%20files/MIS%20Pitches%20-%202014/Percussion/Marimba/Marimba.yarn.ff.Gb3.stereo.aif
+https://theremin.music.uiowa.edu/sound%20files/MIS%20Pitches%20-%202014/Percussion/Marimba/Marimba.yarn.ff.A3.stereo.aif
+https://theremin.music.uiowa.edu/sound%20files/MIS%20Pitches%20-%202014/Percussion/Marimba/Marimba.yarn.ff.C4.stereo.aif
+https://theremin.music.uiowa.edu/sound%20files/MIS%20Pitches%20-%202014/Percussion/Marimba/Marimba.yarn.ff.Eb4.stereo.aif
+https://theremin.music.uiowa.edu/sound%20files/MIS%20Pitches%20-%202014/Percussion/Marimba/Marimba.yarn.ff.Gb4.stereo.aif
+https://theremin.music.uiowa.edu/sound%20files/MIS%20Pitches%20-%202014/Percussion/Marimba/Marimba.yarn.ff.A4.stereo.aif
+https://theremin.music.uiowa.edu/sound%20files/MIS%20Pitches%20-%202014/Percussion/Marimba/Marimba.yarn.ff.C5.stereo.aif
+https://theremin.music.uiowa.edu/sound%20files/MIS%20Pitches%20-%202014/Percussion/Marimba/Marimba.yarn.ff.Eb5.stereo.aif
+https://theremin.music.uiowa.edu/sound%20files/MIS%20Pitches%20-%202014/Percussion/Marimba/Marimba.yarn.ff.Gb5.stereo.aif
+https://theremin.music.uiowa.edu/sound%20files/MIS%20Pitches%20-%202014/Percussion/Marimba/Marimba.yarn.ff.A5.stereo.aif
+https://theremin.music.uiowa.edu/sound%20files/MIS%20Pitches%20-%202014/Percussion/Marimba/Marimba.yarn.ff.C6.stereo.aif
+https://theremin.music.uiowa.edu/sound%20files/MIS%20Pitches%20-%202014/Percussion/Marimba/Marimba.yarn.ff.Eb6.stereo.aif
+https://theremin.music.uiowa.edu/sound%20files/MIS%20Pitches%20-%202014/Percussion/Marimba/Marimba.yarn.ff.Gb6.stereo.aif
+https://theremin.music.uiowa.edu/sound%20files/MIS%20Pitches%20-%202014/Percussion/Marimba/Marimba.yarn.ff.A6.stereo.aif
+https://theremin.music.uiowa.edu/sound%20files/MIS%20Pitches%20-%202014/Percussion/Marimba/Marimba.yarn.ff.C7.stereo.aif
