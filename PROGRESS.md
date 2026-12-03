@@ -9,8 +9,8 @@ More than 45 minutes remained at the start, so all milestones are in scope, in o
 | Milestone | State |
 |---|---|
 | Scaffold (Vite, TypeScript, Vitest, Playwright) | done |
-| 1. Import and preview | done (07:58 UTC) |
-| 2. Roll and basic playback | done (built in a parallel thread, merged 07:55 UTC) |
+| 1. Import and preview | done (07:39 UTC) |
+| 2. Roll and basic playback | done (built in a parallel thread, merged 07:38 UTC) |
 | 3. Interface for shaping the sound | in progress |
 | 4. Instrument sets | not started |
 | 5. Export | not started |
