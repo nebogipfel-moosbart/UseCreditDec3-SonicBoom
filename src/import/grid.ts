@@ -321,6 +321,15 @@ export function buildTable(src: GridSource, opts: ImportOptions, notes: Note[]):
       params: { count: footer.length, rows: formatRowList(footer.map(srcRow)), text: clip(cellText(grid[footer[0]].find((v) => v !== null) ?? null)) },
     });
   }
+  // A "Total" row at the end would play as one loud outlier; leave it out and say so.
+  if (dataIdx.length > 2) {
+    const r = dataIdx[dataIdx.length - 1];
+    const firstText = grid[r].find((v) => v !== null);
+    if (typeof firstText === 'string' && /^(summe|gesamt|insgesamt|total|sum|grand total)\b/i.test(firstText)) {
+      dataIdx.pop();
+      notes.push({ code: 'totalRowSkipped', level: 'repair', params: { row: srcRow(r), text: clip(firstText) } });
+    }
+  }
   if (dataIdx.length === 0) throw new ImportError(plan.header !== null ? 'errHeaderOnly' : 'errNoData');
 
   // ---- width and ragged rows

@@ -217,7 +217,28 @@ describe('broken input gives a friendly message, never a crash', () => {
   });
 });
 
+describe('totals and pasted German tables', () => {
+  it('leaves out a total row at the end and reports it', () => {
+    const r = importText('Quelle: Amt\n\nKreis;Einwohner\nA;1.234\nB;2.345\nC;3.456\nSumme;7.035\n');
+    expect(r.detected.headerRow).toBe(3);
+    expect(r.table.rowCount).toBe(3);
+    expect(r.notes.map((n) => n.code)).toContain('totalRowSkipped');
+  });
+});
+
 describe('100,000 rows', () => {
+  it('imports a 100,000-row XLSX workbook', async () => {
+    const XLSX = await import('xlsx');
+    const rows: (number | string)[][] = [['i', 'v']];
+    for (let i = 0; i < 100_000; i++) rows.push([i, Math.sin(i)]);
+    const wb = XLSX.utils.book_new();
+    XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), 'S');
+    const buf = XLSX.write(wb, { type: 'array', bookType: 'xlsx' }) as ArrayBuffer;
+    const r = importBytes(new Uint8Array(buf), 'big.xlsx');
+    expect(r.table.rowCount).toBe(100_000);
+    expect(r.table.columns[1].values[5]).toBeCloseTo(Math.sin(5), 10);
+  });
+
   it('imports a 100,000-row CSV quickly', () => {
     const lines = ['Zeile;Wert;Kategorie;Datum'];
     for (let i = 0; i < 100_000; i++) {
