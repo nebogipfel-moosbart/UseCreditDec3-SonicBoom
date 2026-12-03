@@ -9,7 +9,14 @@ Checked on 2026-12-03 against the npm registry, the publisher's site, or the fil
 |---|---|---|---|---|---|
 | SheetJS Community Edition (`xlsx`) | 0.20.3, installed from the publisher's CDN (cdn.sheetjs.com) | Apache-2.0 | The CDN lists 0.20.3 as the newest version and gives no date; the npm copy (0.18.5) is outdated and has known security problems, so it is not used. | about 370 KB (about 125 KB compressed), loaded in the import worker | Reads XLSX, XLS, and ODS workbooks |
 
-Everything else in the browser (CSV and JSON reading, the synthesiser, the scheduler, the SoundFont and SFZ readers, the sampler) is Datenrolle's own code under the MIT licence.
+| wasm-media-encoders | 0.7.0 | MIT (the JavaScript wrapper) | 2024-05-24 | 133 KB (MP3) and 451 KB (OGG) of WebAssembly, fetched only when someone first saves an MP3 or OGG file; about 4 KB of JavaScript in the main bundle | Encodes MP3 and OGG Vorbis files |
+| ↳ LAME, inside `mp3.wasm` | 3.100 | LGPL-2.0-or-later (GNU Lesser General Public Licence) | 2017-10-13 | (part of the line above) | The MP3 encoder |
+| ↳ libvorbis and libogg, inside `ogg.wasm` | libvorbis 1.3.7 | BSD-3-Clause | 2020-07-04 | (part of the line above) | The OGG Vorbis encoder |
+| @swc/helpers | 0.5.24 | Apache-2.0 | 2026-11-04 | under 1 KB used | Small helpers that wasm-media-encoders needs |
+
+wasm-media-encoders has had no release since May 2024. It wraps the reference encoders, which change rarely (LAME 3.100 is the current LAME release). The LAME licence lets an MIT-licensed app use it as long as the LAME part stays replaceable: `mp3.wasm` is a separate file in `dist/assets/`, so anyone can swap in their own build. See DECISIONS.md, D14.
+
+Everything else in the browser (CSV and JSON reading, the synthesiser, the scheduler, the SoundFont and SFZ readers, the sampler, the WAV writer, the MP3 gapless tag) is Datenrolle's own code under the MIT licence.
 
 ## Development only (not shipped)
 

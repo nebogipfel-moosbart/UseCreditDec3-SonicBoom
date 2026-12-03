@@ -24,10 +24,7 @@ export function instrumentLabel(info: InstrumentInfo): string {
 }
 
 /** Load every instrument the settings use, so playback and export have them ready. */
-export async function ensureInstrumentsFor(s: PlaybackSettings): Promise<void> {
-  const ids = [...new Set(s.columns.map((c) => c.instrument).filter((id) => id))];
-  await Promise.all(ids.map((id) => ensureInstrument(id).catch(() => null)));
-}
+export { ensureInstrumentsFor } from '../playback/instruments';
 
 export interface SoundPanel {
   element: HTMLElement;

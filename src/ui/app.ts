@@ -8,8 +8,11 @@ import { registerBundledSets } from '../instruments/loaders';
 import { EXAMPLES } from './examples';
 import type { ImportResult } from '../import/types';
 import type { DataTable } from '../model/table';
-import { mountPlayback, render, tableFromColumns, settingsForTable, ensureInstrument, type RenderOptions } from '../playback';
+import { mountPlayback, render, tableFromColumns, settingsForTable, ensureInstrument, Player, compileRoll, type RenderOptions } from '../playback';
+import { decodeWav } from '../export/wav';
 import { prepareTable, chooseMode } from './prepare';
+import { createExportPanel } from './export-panel';
+import { exportAudio } from '../export/export';
 
 export interface AppState {
   result: ImportResult | null;
@@ -30,19 +33,31 @@ export function startApp(root: HTMLElement): void {
   const playbackHost = h('div', { class: 'panel playback-host', id: 'player' });
   const playbackHeading = h('h2', { id: 'listen-heading' });
   playbackHost.append(playbackHeading);
-  const playback = mountPlayback(playbackHost, { lang: getLang(), onSettingsChange: () => sound.refresh() });
+  const playback = mountPlayback(playbackHost, {
+    lang: getLang(),
+    onSettingsChange: () => {
+      sound.refresh();
+      exporter.refresh();
+    },
+  });
   onLangChange((l) => playback.setLanguage(l));
 
   const sound = createSoundPanel({
     getSettings: () => playback.getSettings(),
     setSettings: (s) => {
       playback.setSettings(s);
+      exporter.refresh();
       // Instruments named in the settings (for example from a loaded settings file) load in the background.
       void ensureInstrumentsFor(s).then(() => sound.refresh());
     },
     getTable: () => state.table,
   });
   onInstrumentsChange(() => sound.refresh());
+  const exporter = createExportPanel({
+    getTable: () => state.table,
+    getSettings: () => playback.getSettings(),
+    getFileName: () => state.result?.fileName ?? '',
+  });
   registerBundledSets('sounds/').catch(() => {
     /* Without the bundled sets (for example from a file:// page) the synthesiser still plays. */
   });
@@ -76,6 +91,7 @@ export function startApp(root: HTMLElement): void {
       playback.setTable(state.table);
     }
     sound.refresh();
+    exporter.refresh();
   }, examplesRow);
 
   const header = h('header', { class: 'app-header' });
@@ -111,6 +127,7 @@ export function startApp(root: HTMLElement): void {
   onLangChange(() => {
     renderHeader();
     sound.refresh();
+    exporter.refresh();
   });
   renderHeader();
 
@@ -125,9 +142,11 @@ export function startApp(root: HTMLElement): void {
       await ensureInstrumentsFor(s);
       return state.table ? render(state.table, s, opts) : null;
     },
-    engine: { tableFromColumns, settingsForTable, render, ensureInstrument },
+    /** Make an audio file of the current table, as the Save button does, without downloading it. */
+    exportAudio: async (format: Parameters<typeof exportAudio>[2]) => (state.table ? exportAudio(state.table, playback.getSettings(), format) : null),
+    engine: { tableFromColumns, settingsForTable, render, ensureInstrument, exportAudio, Player, compileRoll, decodeWav },
   };
 
-  const main = h('main', { id: 'main' }, importPanel.element, playbackHost, sound.element);
+  const main = h('main', { id: 'main' }, importPanel.element, playbackHost, sound.element, exporter.element);
   root.replaceChildren(h('a', { href: '#player', class: 'skip-link' }, t('skipToPlayer')), header, main);
 }

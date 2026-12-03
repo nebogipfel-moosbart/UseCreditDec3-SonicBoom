@@ -16,6 +16,7 @@
     "fixtures": "node scripts/make-fixtures.mjs"
   },
   "dependencies": {
+    "wasm-media-encoders": "0.7.0",
     "xlsx": "https://cdn.sheetjs.com/xlsx-0.20.3/xlsx-0.20.3.tgz"
   },
   "devDependencies": {

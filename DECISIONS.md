@@ -117,3 +117,23 @@ The owner was not available during the build, so these are the builder's calls.
 - **Decision:** Datenrolle reads SoundFont 2 files (presets, key and velocity ranges, root keys, tuning, loops, attenuation, release) and SFZ files (regions with inherited opcodes) with about 400 lines of its own code. Sample folders work in three ways: an `instrument.json` manifest (the format of the bundled sets), an SFZ file, or audio files named by note (`C4.wav`, `F#3.flac`, `Piano_A2_v1.wav`, `60.wav`).
 - **Reason:** These readers are small, and owning them avoids a dependency for each format. A test writes a SoundFont and reads it back.
 - **Alternative:** the `soundfont2` npm package (MIT, last release 2024-10). Similar size, but one more dependency to track, and SFZ would still need its own code.
+
+## D14. MP3 and OGG through WebAssembly encoders; WAV written by Datenrolle
+- **Decision:** WAV files (16 and 24 bit) come from Datenrolle's own writer. MP3 and OGG Vorbis files come from the reference encoders, LAME 3.100 and libvorbis 1.3.7, compiled to WebAssembly in the package wasm-media-encoders. MP3 uses a constant 192 kilobits per second; OGG uses Vorbis quality 5 (about 160 kilobits per second). The encoders load only when someone first saves an MP3 or OGG file.
+- **Reason:** Browsers cannot be relied on to encode these formats. MediaRecorder records in real time, and Safari offers neither format; WebAssembly runs the same way in Chrome, Edge, Firefox, and Safari, and needs no server. The pair together weighs about 230 KB compressed. LAME's licence (LGPL) allows use from an MIT app because `mp3.wasm` stays a separate, replaceable file.
+- **Alternatives:** lamejs (a JavaScript port of LAME, also LGPL, MP3 only, slower); ffmpeg.wasm (does everything but weighs about 30 MB); Opus instead of Vorbis in the OGG container (better quality per byte, but older players and some editing programs do not open it).
+
+## D15. MP3 files carry a LAME tag so they start on time and last exactly as long as shown
+- **Decision:** After encoding, Datenrolle puts an "Info" frame with a LAME tag in front of the MP3 stream. It records the encoder delay (576 samples) and the padding in the last frame.
+- **Reason:** Without the tag, every MP3 starts with about 25 ms of silence and ends up to 26 ms late, so it would not match the on-screen length or line up with the WAV export. With the tag, FFmpeg (and the browsers that use it) decode exactly the samples that went in; a test checks this sample for sample.
+- **Alternative:** accept the offset and test with a tolerance. Simpler, but the exported file would differ from what the user heard.
+
+## D16. What an export contains and how long it may be
+- **Decision:** An export holds every row once, in the chosen reading order, at the chosen tempo, plus one second for the last notes to fade. When the loop is on, only the loop range is saved, once. The export panel shows the exact length before saving. Files are limited to 15 minutes; a longer piece gets a plain message that suggests a faster tempo or a loop range. Files are 44,100 samples per second, stereo, with no dither.
+- **Reason:** The whole piece renders in memory (about 21 MB per minute), so a limit protects Chromebooks and older laptops. Using the loop range for "save a part" needs no new control. Without dither, the same settings always give the same file, which makes the comparison test exact.
+- **Alternative:** render long pieces in parts and join them. Possible, but notes that cross a joint and the loudness limiter would make the joins differ slightly from live playback.
+
+## D17. MP3 is the default export format
+- **Decision:** The file type list starts with MP3, then OGG, WAV 16 bit, and WAV 24 bit, each with a one-line description.
+- **Reason:** The owner's audience (teachers, librarians, students) shares files by email, learning platforms, and slides, where MP3 is small and opens everywhere. The comparison test shows an MP3 export matches live playback closely (waveform correlation 0.998).
+- **Alternative:** WAV 16 bit as the default: exact, but about ten times larger.

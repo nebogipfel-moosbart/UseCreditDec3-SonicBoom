@@ -16,6 +16,7 @@ export {
   registerLoadedInstrument,
   listInstruments,
   ensureInstrument,
+  ensureInstrumentsFor,
   loadedInstrument,
   instrumentInfo,
   onInstrumentsChange,

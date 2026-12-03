@@ -6,6 +6,7 @@
  */
 import type { NoteEvent } from './compile';
 import type { ScheduledVoice, SynthOutput } from './synth';
+import type { PlaybackSettings } from '../model/settings';
 
 export interface SampleZone {
   buffer: AudioBuffer;
@@ -107,6 +108,12 @@ export async function ensureInstrument(id: string): Promise<SampledInstrument | 
     );
   }
   return e.loading;
+}
+
+/** Load every instrument the settings name; failures are ignored (those columns use the synthesiser). */
+export async function ensureInstrumentsFor(s: PlaybackSettings): Promise<void> {
+  const ids = [...new Set(s.columns.map((c) => c.instrument).filter((id) => id))];
+  await Promise.all(ids.map((id) => ensureInstrument(id).catch(() => null)));
 }
 
 /** The zone for a note: one whose key range holds the note, else the one with the nearest root. */
