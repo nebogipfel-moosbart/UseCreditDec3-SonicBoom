@@ -13,10 +13,10 @@ The owner was not available during the build, so these are the builder's calls.
 - **Reason:** Vite is the standard small bundler for TypeScript web apps. Testing audio in a real browser checks the same code path the user hears.
 - **Alternative:** a Node Web Audio polyfill (`node-web-audio-api`). It would test a different implementation from the one users run.
 
-## D3. Work branch
-- **Decision:** All work is on the branch `claude/project-thread-jcuzyl`. The repository was empty and the builder may not push to `main` without the owner's permission.
-- **Reason:** The default branch `main` did not exist yet.
-- **Alternative:** create `main` from the scaffold. Waiting for the owner's go-ahead.
+## D3. Branches
+- **Decision:** Day-to-day work happens on the branch `claude/project-thread-jcuzyl`. The owner approved (2026-12-03) copying each finished and tested milestone onto `main`, so the default branch always holds a working tool.
+- **Reason:** The repository was empty, and the project rules ask for a runnable `main` at every commit.
+- **Alternative:** commit everything straight to `main`. Partial steps would then land on the default branch.
 
 ## D4. Module boundary between import and playback
 - **Decision:** The importer produces a plain `DataTable` (`src/model/table.ts`): a row count and columns, each with a name, a kind (number, date, text, empty), a `Float64Array` of values where `NaN` marks a rest, optional original text labels, and the minimum and maximum. The playback engine reads only this.

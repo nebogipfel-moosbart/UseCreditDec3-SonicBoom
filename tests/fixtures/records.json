@@ -1,0 +1,31 @@
+[
+  {
+    "year": 2020,
+    "value": 3.5,
+    "place": {
+      "name": "A",
+      "lat": 50.1
+    }
+  },
+  {
+    "year": 2021,
+    "value": "4,5",
+    "place": {
+      "name": "B",
+      "lat": 50.2
+    }
+  },
+  {
+    "year": 2022,
+    "value": null,
+    "place": {
+      "name": "C",
+      "lat": 50.3
+    }
+  },
+  {
+    "year": 2023,
+    "value": 6,
+    "extra": true
+  }
+]
