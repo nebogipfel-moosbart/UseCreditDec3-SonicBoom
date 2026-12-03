@@ -120,7 +120,7 @@ textarea { width: 100%; font-family: ui-monospace, monospace; font-size: 0.9rem;
 .note-warning { border-left-color: var(--warn-border); background: var(--warn-bg); }
 .note-tag { font-weight: 700; font-size: 0.8rem; text-transform: uppercase; letter-spacing: 0.03em; }
 
-.table-scroll { overflow: auto; max-height: 24rem; border: 1px solid var(--border); border-radius: 6px; }
+.table-scroll { position: relative; overflow: auto; max-height: 24rem; border: 1px solid var(--border); border-radius: 6px; }
 table { border-collapse: collapse; font-size: 0.9rem; width: max-content; min-width: 100%; }
 caption { text-align: left; padding: 0.4rem 0.6rem; color: var(--muted); caption-side: top; }
 th, td { padding: 0.25rem 0.6rem; border-bottom: 1px solid var(--border); text-align: left; vertical-align: top; }
@@ -156,4 +156,5 @@ button.toggle { min-height: 2rem; padding: 0.2rem 0.6rem; }
 .export-progress { display: flex; align-items: center; gap: 0.75rem; flex-wrap: wrap; }
 .export-progress progress { width: min(20rem, 100%); height: 1rem; accent-color: var(--accent); }
 .export-status { min-height: 1.5rem; }
-.export-panel .field select { width: auto; max-width: 100%; }
+.export-panel .field { grid-template-columns: minmax(0, 1fr); }
+.export-panel .field select { width: auto; max-width: 100%; justify-self: start; }

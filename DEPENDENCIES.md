@@ -7,7 +7,7 @@ Checked on 2026-12-03 against the npm registry, the publisher's site, or the fil
 
 | Package | Version | Licence | Last release | Size in the build | Purpose |
 |---|---|---|---|---|---|
-| SheetJS Community Edition (`xlsx`) | 0.20.3, installed from the publisher's CDN (cdn.sheetjs.com) | Apache-2.0 | The CDN lists 0.20.3 as the newest version and gives no date; the npm copy (0.18.5) is outdated and has known security problems, so it is not used. | about 370 KB (about 125 KB compressed), loaded in the import worker | Reads XLSX, XLS, and ODS workbooks |
+| SheetJS Community Edition (`xlsx`) | 0.20.3, installed from the publisher's CDN (cdn.sheetjs.com) | Apache-2.0 | About July 2024: the publisher's CDN gives no date, and SheetJS's own documentation moved to 0.20.3 on 2024-07-12. It is still the newest version. The npm copy (0.18.5) is outdated and has known security problems, so it is not used. | about 370 KB (about 125 KB compressed), loaded in the import worker | Reads XLSX, XLS, and ODS workbooks |
 
 | wasm-media-encoders | 0.7.0 | MIT (the JavaScript wrapper) | 2024-05-24 | 133 KB (MP3) and 451 KB (OGG) of WebAssembly, fetched only when someone first saves an MP3 or OGG file; about 4 KB of JavaScript in the main bundle | Encodes MP3 and OGG Vorbis files |
 | ↳ LAME, inside `mp3.wasm` | 3.100 | LGPL-2.0-or-later (GNU Lesser General Public Licence) | 2017-10-13 | (part of the line above) | The MP3 encoder |
@@ -26,7 +26,7 @@ Everything else in the browser (CSV and JSON reading, the synthesiser, the sched
 | vitest | 5.1.2 | MIT | 2026-11-25 | Unit tests |
 | typescript | 6.0.3 | Apache-2.0 | 2026-04-16 | Type checking |
 | @playwright/test | 1.63.0 | Apache-2.0 | 2026-09-04 | Browser tests in Chromium (pinned to match the installed browser) |
-| @types/node | 22.x | MIT | 2026 | Type definitions for test code |
+| @types/node | 22.20.7 | MIT | 2026-11-25 | Type definitions for test code |
 
 Build scripts also use Python 3 with numpy (BSD-3-Clause) and py7zr (LGPL-2.1, used only to unpack downloads), and ffmpeg (LGPL/GPL, used only to convert audio). None of them ships with the app.
 

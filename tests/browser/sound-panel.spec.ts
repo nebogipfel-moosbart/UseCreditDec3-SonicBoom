@@ -93,17 +93,24 @@ test('settings save as JSON and load back', async ({ page }) => {
   await expect(page.locator('.settings-message:not(.instrument-status)')).toContainText('Could not read bad.json');
 });
 
-test('every form control in the sound panel has an accessible name', async ({ page }) => {
+test('every form control in the sound and export panels has an accessible name', async ({ page }) => {
   await page.getByRole('button', { name: 'Weather of a made-up year' }).click();
   await page.getByText('More options').click();
   const unnamed = await page.evaluate(() => {
     const out: string[] = [];
-    for (const el of Array.from(document.querySelectorAll('.sound-panel select, .sound-panel input:not([type=file]), .sound-panel button'))) {
+    for (const el of Array.from(document.querySelectorAll(':is(.sound-panel, .export-panel) :is(select, input:not([type=file]), button, progress)'))) {
       const e = el as HTMLElement;
-      const labelled = e.getAttribute('aria-label') || (e.id && document.querySelector(`label[for="${e.id}"]`)) || e.closest('label') || (e.tagName === 'BUTTON' && e.textContent?.trim());
+      const labelled = e.getAttribute('aria-label') || e.getAttribute('aria-labelledby') || (e.id && document.querySelector(`label[for="${e.id}"]`)) || e.closest('label') || (e.tagName === 'BUTTON' && e.textContent?.trim());
       if (!labelled) out.push(e.outerHTML.slice(0, 80));
     }
     return out;
   });
   expect(unnamed).toEqual([]);
+});
+
+test('the whole page fits a phone screen without sideways scrolling', async ({ page }) => {
+  await page.setViewportSize({ width: 375, height: 800 });
+  await page.getByRole('button', { name: 'Weather of a made-up year' }).click();
+  await expect(page.locator('.import-summary')).toContainText('rows: 52');
+  expect(await page.evaluate(() => document.documentElement.scrollWidth - window.innerWidth)).toBeLessThanOrEqual(0);
 });
