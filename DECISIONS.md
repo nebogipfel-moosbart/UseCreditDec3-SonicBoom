@@ -3,6 +3,8 @@
 Each entry gives the decision, the reason, and the alternative considered.
 The owner was not available during the build, so these are the builder's calls.
 
+Numbers D20 to D29 come from the playback thread, which worked in parallel; later decisions continue at D30.
+
 ## D1. Licence: MIT
 - **Decision:** Datenrolle's own code is released under the MIT licence.
 - **Reason:** The project instructions ask for a permissive licence. No dependency forces another one; the one Apache-2.0 dependency (SheetJS) is compatible with MIT.
@@ -147,3 +149,8 @@ The owner was not available during the build, so these are the builder's calls.
 - **Decision:** The multi-file build includes `sw.js`, generated at build time with the exact list of the app's files. On the first visit it stores all of them (about 3.5 MB, including the sound sets and encoders) and afterwards answers from that store. A web app manifest and icons let browsers offer "Install". The single file needs none of this.
 - **Reason:** The project instructions require that the app works offline after the first load. Storing everything at once means an instrument or MP3 export also works offline the first time it is used.
 - **Alternative:** vite-plugin-pwa with Workbox (more features, such as update prompts, but many dependencies for about 50 lines of behaviour); storing files only when first used (smaller first visit, but features never used online would fail offline).
+
+## D30. MIDI export: one row is an eighth note, one track per column
+- **Decision:** The fifth file type saves a Standard MIDI File (format 1). One row is an eighth note, so the default 4 rows per second is 120 beats per minute in 4/4 time. Each sounding column gets its own track and channel (never channel 10, which General MIDI keeps for drums), named after the column, with a General MIDI instrument close to Datenrolle's: piano 1, kalimba 109, recorder 75, xylophone 14, and Electric Piano 1 for the synthesiser and loaded sets. Loudness becomes velocity, left–right becomes pan (controller 10), brightness becomes controller 74, and notes between keys use pitch bend. Names are written in Latin-1. The 15-minute limit does not apply, because nothing is rendered.
+- **Reason:** Teachers can open the result in notation programs such as MuseScore and show the data as a score. An eighth note per row reads well at the default tempo. The notes come from the same compiled roll as playback; a test checks every note against it, and the file reads correctly in the independent Python library mido.
+- **Alternative:** one row per quarter note (240 beats per minute at the default tempo, awkward in notation); one track for everything (simpler, but columns could not be muted or reassigned in the music program).

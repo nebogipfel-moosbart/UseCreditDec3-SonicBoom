@@ -10,7 +10,9 @@ import oggWasmUrl from 'wasm-media-encoders/wasm/ogg?url';
 import { encodeWav } from './wav';
 import { addLameInfoTag } from './mp3-tag';
 
-export type ExportFormat = 'mp3' | 'ogg' | 'wav16' | 'wav24';
+export type AudioFormat = 'mp3' | 'ogg' | 'wav16' | 'wav24';
+/** Audio formats, plus MIDI, which holds the notes rather than the sound. */
+export type ExportFormat = AudioFormat | 'midi';
 
 export interface FormatInfo {
   id: ExportFormat;
@@ -25,6 +27,7 @@ export const EXPORT_FORMATS: FormatInfo[] = [
   { id: 'ogg', name: 'OGG Vorbis', ext: 'ogg', mime: 'audio/ogg' },
   { id: 'wav16', name: 'WAV 16 bit', ext: 'wav', mime: 'audio/wav' },
   { id: 'wav24', name: 'WAV 24 bit', ext: 'wav', mime: 'audio/wav' },
+  { id: 'midi', name: 'MIDI', ext: 'mid', mime: 'audio/midi' },
 ];
 
 export function formatInfo(id: ExportFormat): FormatInfo {
@@ -37,7 +40,7 @@ export const MP3_BITRATE = 192;
 export const OGG_QUALITY = 5;
 
 export class EncoderLoadError extends Error {
-  constructor(public format: ExportFormat) {
+  constructor(public format: AudioFormat) {
     super(`encoder for ${format} could not be loaded`);
   }
 }
@@ -126,7 +129,7 @@ async function encodeLossy(kind: Lossy, channels: Float32Array[], sampleRate: nu
 }
 
 /** Encode planar audio (one Float32Array per channel) into a file of the given format. */
-export async function encodeAudio(channels: Float32Array[], sampleRate: number, format: ExportFormat, opts: EncodeOptions = {}): Promise<Uint8Array> {
+export async function encodeAudio(channels: Float32Array[], sampleRate: number, format: AudioFormat, opts: EncodeOptions = {}): Promise<Uint8Array> {
   if (format === 'wav16' || format === 'wav24') {
     const bytes = encodeWav(channels, sampleRate, format === 'wav16' ? 16 : 24);
     opts.onProgress?.(1);

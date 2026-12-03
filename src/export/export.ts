@@ -10,6 +10,7 @@ import { renderRoll, renderDuration } from '../playback/render';
 import { ENVELOPE } from '../playback/synth';
 import { ensureInstrumentsFor } from '../playback/instruments';
 import { encodeAudio, formatInfo, type ExportFormat, type EncodeOptions } from './encode';
+import { encodeMidi } from './midi';
 
 export const EXPORT_SAMPLE_RATE = 44100;
 export const EXPORT_CHANNELS = 2;
@@ -100,6 +101,13 @@ export async function exportAudio(table: DataTable, settings: PlaybackSettings, 
   const roll = compileRoll(table, settings);
   const plan = exportPlan(roll, settings);
   if (plan.rows === 0) throw new ExportError('exportNoData');
+  const info = formatInfo(format);
+  if (format === 'midi') {
+    // Notes only: no rendering, no length limit.
+    const bytes = encodeMidi(roll, settings.tempo, plan);
+    opts.onProgress?.('encode', 1);
+    return { bytes, mime: info.mime, ext: info.ext, plan };
+  }
   if (plan.tooLong) throw new ExportError('exportTooLong', { max: MAX_EXPORT_MINUTES });
   opts.onProgress?.('render', 0);
   const buffer = await renderRoll(roll, settings, {
@@ -116,6 +124,5 @@ export async function exportAudio(table: DataTable, settings: PlaybackSettings, 
     wasm: opts.wasm,
     onProgress: (f) => opts.onProgress?.('encode', f),
   });
-  const info = formatInfo(format);
   return { bytes, mime: info.mime, ext: info.ext, plan };
 }

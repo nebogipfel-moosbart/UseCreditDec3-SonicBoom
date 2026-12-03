@@ -5,7 +5,7 @@
  */
 import { test, expect, type Page } from '@playwright/test';
 import { execFileSync, spawnSync } from 'node:child_process';
-import { mkdtempSync } from 'node:fs';
+import { mkdtempSync, readFileSync } from 'node:fs';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 
@@ -75,6 +75,20 @@ test('every format downloads, decodes, and lasts exactly as long as the screen s
     expect(seen.some((v) => v > 0 && v < 100), `${f.id} shows progress between 0 and 100`).toBe(true);
     expect(Math.max(...seen)).toBe(100);
   }
+});
+
+test('MIDI saves the notes as a Standard MIDI File', async ({ page }) => {
+  await loadWeather(page);
+  await page.getByLabel('File type').selectOption('midi');
+  const [download] = await Promise.all([page.waitForEvent('download'), page.getByRole('button', { name: 'Save audio file' }).click()]);
+  expect(download.suggestedFilename()).toBe('example-weather.mid');
+  const file = join(dir, 'weather.mid');
+  await download.saveAs(file);
+  const bytes = readFileSync(file);
+  expect(bytes.subarray(0, 4).toString('latin1')).toBe('MThd');
+  // Header, a conductor track, and one track for each of the three sounding columns.
+  expect(bytes.readUInt16BE(10)).toBe(4);
+  await expect(page.locator('.export-status')).toContainText('Saved example-weather.mid');
 });
 
 test('the loop range alone is saved, and very long pieces get a plain message', async ({ page }) => {

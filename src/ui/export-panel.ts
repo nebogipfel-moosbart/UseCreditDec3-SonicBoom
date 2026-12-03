@@ -52,6 +52,8 @@ export function createExportPanel(host: ExportPanelHost): ExportPanel {
     'aria-describedby': 'export-format-hint',
     onchange: () => {
       format = formatSelect.value as ExportFormat;
+      refresh();
+      formatSelect.focus();
     },
   });
   const length = h('p', { id: 'export-length', class: 'export-length' });
@@ -89,7 +91,7 @@ export function createExportPanel(host: ExportPanelHost): ExportPanel {
       const s = host.getSettings();
       plan = exportPlan(compileRoll(table, s), s);
       length.dataset.seconds = String(plan.seconds);
-      length.textContent = plan.tooLong
+      length.textContent = plan.tooLong && format !== 'midi'
         ? t('exportTooLong', { duration: formatDuration(plan.seconds), max: MAX_EXPORT_MINUTES })
         : plan.silent
           ? t('exportNoSound')
@@ -103,7 +105,7 @@ export function createExportPanel(host: ExportPanelHost): ExportPanel {
       loopNote.hidden = !plan.loopOnly;
       loopNote.textContent = t('exportLoopOnly');
     }
-    button.disabled = busy || !plan || plan.tooLong || plan.silent;
+    button.disabled = busy || !plan || (plan.tooLong && format !== 'midi') || plan.silent;
   }
 
   function setProgress(label: string, fraction: number): void {
