@@ -42,7 +42,7 @@ test('the roll draws the sample data and every control has a name', async ({ pag
   await expect(page.getByRole('slider', { name: 'Position' })).toHaveAttribute('aria-valuetext', 'Row 1 of 52');
   await expect(page.getByRole('slider', { name: 'Tempo' })).toHaveAttribute('aria-valuetext', '4 rows per second');
   await expect(page.getByRole('radio', { name: 'Top row' })).toBeChecked();
-  await expect(page.getByRole('radio', { name: 'Moving line' })).toBeChecked();
+  await expect(page.getByRole('radio', { name: 'Classic roll' })).toBeChecked();
   await expect(page.getByRole('radio', { name: 'Voice: melody' })).toBeChecked();
   await expect(page.getByRole('checkbox', { name: 'Loop' })).not.toBeChecked();
   const label = await page.locator('canvas').getAttribute('aria-label');
@@ -85,6 +85,9 @@ test('keyboard only: Space plays and pauses, arrows move one row, Escape stops',
 
 test('switches: bottom row first, classic look, roll mode, loop', async ({ page }) => {
   await mountSample(page);
+  // The classic look is the default; switch to the moving line and back.
+  await page.getByRole('radio', { name: 'Moving line' }).check();
+  expect((await page.evaluate(() => (window as any).panel.getSettings())).style).toBe('sheet');
   await page.getByRole('radio', { name: 'Bottom row' }).check();
   // Reversed order starts at the last row.
   await expect(page.getByRole('slider', { name: 'Position' })).toHaveAttribute('aria-valuetext', 'Row 52 of 52');
@@ -110,6 +113,8 @@ test('switches: bottom row first, classic look, roll mode, loop', async ({ page 
 
 test('clicking the roll moves the reading line to that row', async ({ page }) => {
   await mountSample(page);
+  // With the moving line, the whole table is on screen, so a click maps straight to a row.
+  await page.getByRole('radio', { name: 'Moving line' }).check();
   const box = (await page.locator('canvas').boundingBox())!;
   await page.mouse.click(box.x + box.width / 2, box.y + box.height * 0.75);
   const row = await page.evaluate(() => (window as any).panel.player.currentRow);

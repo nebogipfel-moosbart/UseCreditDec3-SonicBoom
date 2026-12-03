@@ -115,7 +115,7 @@ export function defaultSettings(): PlaybackSettings {
     joinHoles: true,
     tempo: 4,
     order: 'top-first',
-    style: 'sheet',
+    style: 'classic',
     loop: false,
     loopStart: null,
     loopEnd: null,

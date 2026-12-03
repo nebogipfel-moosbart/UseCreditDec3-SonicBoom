@@ -7,7 +7,7 @@ describe('playback settings', () => {
     const s = defaultSettings();
     expect(s.scale).toBe('pentatonic-major');
     expect(s.order).toBe('top-first');
-    expect(s.style).toBe('sheet');
+    expect(s.style).toBe('classic');
     expect(s.tempo).toBe(4);
   });
 

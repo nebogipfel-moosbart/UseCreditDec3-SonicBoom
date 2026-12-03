@@ -3,9 +3,9 @@
  *
  * Columns are lanes from left to right; rows run down the page in sheet order, as in the spreadsheet.
  * Two looks:
- * - 'sheet' (default): the data stays put and the reading line moves through it, top to bottom
+ * - 'classic' (default): the reading line stays fixed and the roll scrolls past it, like a player piano.
+ * - 'sheet': the data stays put and the reading line moves through it, top to bottom
  *   (or bottom to top when reversed). Long tables turn a page when the line nears the edge.
- * - 'classic': the reading line stays fixed and the roll scrolls past it, like a player piano.
  *
  * Roll mode draws punched holes (joined holes as long slots); voice mode draws each value as a
  * mark across its lane, like a strip chart. Colours come from CSS custom properties on the canvas.
@@ -60,7 +60,7 @@ export class RollView {
   readonly canvas: HTMLCanvasElement;
   private roll: CompiledRoll | null = null;
   private settings: PlaybackSettings | null = null;
-  private style: RollStyle = 'sheet';
+  private style: RollStyle = 'classic';
   private position = 0;
   private width = 0;
   private height = 0;

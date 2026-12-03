@@ -23,10 +23,10 @@ The owner was not available during the build, so these are the builder's calls.
 - **Reason:** Typed arrays keep 100,000-row files fast and small, and the two halves could be built in parallel.
 - **Alternative:** arrays of mixed strings and numbers. Slower and pushes parsing into the engine.
 
-## D20. Default look of the roll: a moving reading line over still data
-- **Decision:** The roll draws rows in sheet order, top row at the top. By default the top row plays first and the reading line moves down through the data ("Moving line"). A table longer than the window turns a page when the line passes 85 % of the view, so the next rows are always visible. Two separate switches change this: "Start at: Bottom row" reverses the order, and "Look: Classic roll" fixes the reading line (a quarter from the top, or three quarters when reading bottom-first) and scrolls the roll past it, like a player piano.
-- **Reason:** The project instructions name the moving line as the default and the classic look as a separate switch. The brief's "fixed reading line" is the classic look.
-- **Alternative:** make the classic fixed line the default. One click away; listed as a question for the owner.
+## D20. Default look of the roll: a fixed reading line, the roll scrolls past it
+- **Decision:** The roll draws rows in sheet order. By default the top row plays first, and the reading line stays fixed (a quarter from the top) while the roll scrolls upward past it, like a player piano ("Classic roll"). Two separate switches change this: "Start at: Bottom row" reverses the order (the fixed line then sits three quarters down), and "Look: Moving line" keeps the data still and moves the reading line down through it, turning a page when the line passes 85 % of the view.
+- **Reason:** The owner's brief for Milestone 2 asks for "a vertical roll display with a fixed reading line". The project instructions describe the moving line first and the fixed line as an option; the brief is the newer and more specific instruction, so it sets the default. The playback thread first chose the moving line; the lead thread changed the default on merge.
+- **Alternative:** the moving line as the default, as the project instructions describe. One click away in the interface; listed as a question for the owner.
 
 ## D21. Default sound: voice mode, C major pentatonic, C3 to C6, 4 rows per second
 - **Decision:** New tables start in voice mode (each numeric column is a melody), in C major pentatonic, between MIDI (Musical Instrument Digital Interface) notes 48 and 84 (C3 to C6), at 4 rows per second.

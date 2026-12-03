@@ -3,6 +3,7 @@ import { h } from './dom';
 import { t, setLang, getLang, onLangChange, type Lang } from '../i18n';
 import { createImportPanel } from './import-panel';
 import type { ImportResult } from '../import/types';
+import { mountPlayback } from '../playback';
 
 export interface AppState {
   result: ImportResult | null;
@@ -18,8 +19,13 @@ export function startApp(root: HTMLElement): void {
     /* storage may be blocked; English stays the default */
   }
 
+  const playbackHost = h('div', { class: 'panel playback-host', id: 'player' });
+  const playback = mountPlayback(playbackHost, { lang: getLang() });
+  onLangChange((l) => playback.setLanguage(l));
+
   const importPanel = createImportPanel((r) => {
     state.result = r;
+    playback.setTable(r.table);
   });
 
   const header = h('header', { class: 'app-header' });
@@ -54,6 +60,6 @@ export function startApp(root: HTMLElement): void {
   onLangChange(renderHeader);
   renderHeader();
 
-  const main = h('main', { id: 'main' }, importPanel.element);
-  root.replaceChildren(header, main);
+  const main = h('main', { id: 'main' }, importPanel.element, playbackHost);
+  root.replaceChildren(h('a', { href: '#player', class: 'skip-link' }, t('skipToPlayer')), header, main);
 }

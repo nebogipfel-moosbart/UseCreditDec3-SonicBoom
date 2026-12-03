@@ -282,7 +282,7 @@ export function createImportPanel(onResult: (r: ImportResult) => void): ImportPa
   }
 
   function renderPreview(r: ImportResult): HTMLElement {
-    const lang = getLang() === 'de' ? 'de-DE' : 'en-US';
+    const lang = getLang() === 'de' ? 'de-DE' : 'en-CA';
     const nf = new Intl.NumberFormat(lang, { maximumFractionDigits: 6 });
     const cols = r.table.columns;
     const shown = Math.min(PREVIEW_SHOW, r.table.rowCount);
