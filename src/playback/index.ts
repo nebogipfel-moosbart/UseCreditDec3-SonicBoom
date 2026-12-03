@@ -1,0 +1,8 @@
+/** Datenrolle playback engine: public entry point. */
+export { compileRoll, CompiledRoll, scaleValue, scaleColumn, type NoteEvent, type Lane } from './compile';
+export { SCALE_STEPS, midiToFreq, noteName, keyName, scaleNotes, valueToMidi, laneNotes } from './scales';
+export { StepScheduler, type LoopRange, type StepSink } from './scheduler';
+export { Player, type PlayerState, type PlayerOptions } from './player';
+export { render, renderRoll, renderDuration, type RenderOptions } from './render';
+export { createSynthOutput, playNote, harmonicAmplitudes, ENVELOPE, TIMBRE_STEPS } from './synth';
+export { sampleTable } from './sample';
