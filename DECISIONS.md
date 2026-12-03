@@ -141,6 +141,7 @@ Numbers D20 to D29 come from the playback thread, which worked in parallel; late
 - **Decision:** The file type list starts with MP3, then OGG, WAV 16 bit, and WAV 24 bit, each with a one-line description.
 - **Reason:** The owner's audience (teachers, librarians, students) shares files by email, learning platforms, and slides, where MP3 is small and opens everywhere. The comparison test shows an MP3 export matches live playback closely (waveform correlation 0.998).
 - **Alternative:** WAV 16 bit as the default: exact, but about ten times larger.
+- **Owner's decision (2026-12-03):** MP3 stays the default.
 
 ## D18. A single file, datenrolle.html, that opens with a double-click; committed to the repository
 - **Decision:** `npm run build` makes two versions. `dist/` is the usual multi-file web app. `datenrolle.html` holds the whole app in one file: scripts, styles, the import worker, the four sound sets, and both encoders, about 4 MB. It is copied to the repository root and committed, so the owner can download it from GitHub without installing anything.
