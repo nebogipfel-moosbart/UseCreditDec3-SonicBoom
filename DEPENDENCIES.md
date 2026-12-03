@@ -21,3 +21,8 @@ Dates and sizes were checked on 2026-12-03 against the npm registry or the publi
 ## Sound sets
 
 None yet.
+
+## Playback engine (Milestone 2)
+
+The roll, the scheduler, and the built-in synthesiser use no third-party packages and no sound files.
+The synthesiser builds its waveforms from formulas at run time. The browser tests use only the development tools listed above (Vite's build API and Playwright).

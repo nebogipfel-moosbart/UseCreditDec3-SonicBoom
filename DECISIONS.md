@@ -22,3 +22,53 @@ The owner was not available during the build, so these are the builder's calls.
 - **Decision:** The importer produces a plain `DataTable` (`src/model/table.ts`): a row count and columns, each with a name, a kind (number, date, text, empty), a `Float64Array` of values where `NaN` marks a rest, optional original text labels, and the minimum and maximum. The playback engine reads only this.
 - **Reason:** Typed arrays keep 100,000-row files fast and small, and the two halves could be built in parallel.
 - **Alternative:** arrays of mixed strings and numbers. Slower and pushes parsing into the engine.
+
+## D20. Default look of the roll: a moving reading line over still data
+- **Decision:** The roll draws rows in sheet order, top row at the top. By default the top row plays first and the reading line moves down through the data ("Moving line"). A table longer than the window turns a page when the line passes 85 % of the view, so the next rows are always visible. Two separate switches change this: "Start at: Bottom row" reverses the order, and "Look: Classic roll" fixes the reading line (a quarter from the top, or three quarters when reading bottom-first) and scrolls the roll past it, like a player piano.
+- **Reason:** The project instructions name the moving line as the default and the classic look as a separate switch. The brief's "fixed reading line" is the classic look.
+- **Alternative:** make the classic fixed line the default. One click away; listed as a question for the owner.
+
+## D21. Default sound: voice mode, C major pentatonic, C3 to C6, 4 rows per second
+- **Decision:** New tables start in voice mode (each numeric column is a melody), in C major pentatonic, between MIDI (Musical Instrument Digital Interface) notes 48 and 84 (C3 to C6), at 4 rows per second.
+- **Reason:** Any data sounds acceptable as a pentatonic melody, and the melody follows the values, so a beginner hears the shape of the data at once. Three octaves give enough resolution without shrill or muddy extremes.
+- **Alternative:** roll mode as the default, which fits the name. It suits presence data (1 or empty) better than measurements; Milestone 3 could pick roll mode automatically for such tables.
+
+## D22. Roll mode: lanes, holes, and slots
+- **Decision:** Each sounding column is a key lane with a fixed note: consecutive scale notes, left column lowest, centred in the pitch range and starting on the key note. A cell punches a hole when its scaled value is above the threshold (default 0.5). A column that holds one repeated value (such as 1 or empty) punches a hole wherever it has a value. Neighbouring holes join into one held note, like a long slot in a piano roll (switchable with `joinHoles`). Louder notes for values further above the threshold.
+- **Reason:** This matches the player-piano picture and makes presence data work without setup.
+- **Alternative:** one short note per hole. Available by turning `joinHoles` off.
+
+## D23. Value scaling
+- **Decision:** Each column is scaled from its own minimum (0) to maximum (1). The logarithmic curve uses log(v / min) / log(max / min) when all values are positive, and log10(1 + 9x) of the linear value otherwise. A column with one repeated value scales to 0.5.
+- **Reason:** Per-column scaling makes columns with different units comparable. The fallback keeps the log curve usable for data with zeros or negatives.
+- **Alternative:** one scale across all columns. Useful when columns share a unit; a candidate option for Milestone 3.
+
+## D24. Which columns sound, and what drives the other parameters
+- **Decision:** Each column has a role: `pitch` (it makes notes), `velocity`, `duration`, `pan`, `timbre` (it drives that parameter for every note in the same row), or `off`. By default numeric columns get `pitch`, up to eight; date, text, and empty columns are `off`, and so is any column that counts up by exactly 1 (row numbers, years), because it is an index, not data. Parameters no column drives use defaults: velocity 0.75 and length 0.9 rows in voice mode, velocity from the hole's strength and length from the slot in roll mode, and pan and timbre spread across the columns so voices are easy to tell apart.
+- **Reason:** One role per column is simple to show in Milestone 3 as a single drop-down per column.
+- **Alternative:** a matrix of sources per parameter per column. More powerful, much harder for beginners.
+
+## D25. Timing: one look-ahead scheduler for live playback and export
+- **Decision:** A 25 ms timer hands the audio clock every step within the next 150 ms (1.5 s while the tab is hidden, because browsers slow timers in hidden tabs). Step times are computed from an anchor, never by adding intervals, so they cannot drift. The same scheduler and synthesiser code drive `render()`, which uses an OfflineAudioContext and feeds notes in chunks of a few seconds through `suspend()`.
+- **Reason:** Steady timing under a busy page, and export identical to what the user heard. Tests confirm both.
+- **Alternative:** a scheduling library such as Tone.js (MIT licence). It would add a large dependency for something the browser already offers.
+
+## D26. The built-in synthesiser
+- **Decision:** Each note is an oscillator with a custom waveform of 24 harmonics whose strength falls as 1/n^p; p runs from 3.5 (soft, almost a sine) to 1 (bright, a sawtooth), in nine steps. The envelope rises in 8 ms, settles towards 35 % with a 0.6 s time constant (piano-like), and fades with a 60 ms time constant. A master gain scaled to the number of voices and a gentle limiter prevent clipping. No reverb yet.
+- **Reason:** Pleasant, light on the processor, needs no downloads, and renders the same every time, which the tests rely on.
+- **Alternative:** sampled piano. That belongs to Milestone 4 (instrument sets).
+
+## D27. Pause, stop, and switching order
+- **Decision:** Pause keeps the row; play resumes from the start of that row. Stop returns to the first row of the reading order (or the loop start). Switching order or mode while stopped moves to the new first row; while paused or playing it stays on the same sheet row. Reaching the end without a loop stops and returns to the first row, letting the last notes fade out.
+- **Reason:** Predictable for beginners and screen-reader users: the announced row is the row that plays next.
+- **Alternative:** resume mid-row. Saves a fraction of a second, but the first note would be cut.
+
+## D28. The playback panel is a self-contained module
+- **Decision:** `mountPlayback(element, { table })` builds the transport, switches, and roll, injects its own styles (colour tokens as CSS custom properties, light and dark), and carries its own English and German text. The app passes new tables with `setTable()` and the language with `setLanguage()`.
+- **Reason:** The engine was built in parallel with the importer and has to merge cleanly.
+- **Alternative:** move the text into the shared `src/i18n` dictionaries. Easy later; the keys are in one file (`src/playback/strings.ts`).
+
+## D29. How the browser tests reach the engine
+- **Decision:** Browser tests build `src/playback/index.ts` in memory with Vite's build API into one script that defines `window.Datenrolle`, and load it into a blank page. Live-playback tests start Chromium with `--autoplay-policy=no-user-gesture-required`.
+- **Reason:** No test-only page ships in the build, and the tests run the same code the app bundles.
+- **Alternative:** a test page inside `dist/`. Simpler, but it would ship to users.
