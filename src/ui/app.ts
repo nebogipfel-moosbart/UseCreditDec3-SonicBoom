@@ -21,7 +21,14 @@ export interface AppState {
   table: DataTable | null;
 }
 
-export function startApp(root: HTMLElement): void {
+export interface App {
+  /** True once a table has been loaded (a reload would lose it). */
+  hasData(): boolean;
+  /** Show a notice that a new version is ready, with a button to reload. */
+  showUpdateNotice(): void;
+}
+
+export function startApp(root: HTMLElement): App {
   const state: AppState = { result: null, table: null };
   try {
     const saved = localStorage.getItem('datenrolle.lang');
@@ -126,8 +133,21 @@ export function startApp(root: HTMLElement): void {
       ),
     );
   }
+  // Shown when a new version of Datenrolle has arrived while data is loaded.
+  // The live region stays in the page, empty, so screen readers announce the text when it appears.
+  const updateNotice = h('div', { class: 'update-notice', role: 'status' });
+  let updateShown = false;
+  function renderUpdateNotice(): void {
+    updateNotice.replaceChildren(
+      h('span', {}, t('updateReady')),
+      ' ',
+      h('button', { type: 'button', onclick: () => location.reload() }, t('updateReload')),
+    );
+  }
+
   onLangChange(() => {
     renderHeader();
+    if (updateShown) renderUpdateNotice();
     sound.refresh();
     exporter.refresh();
   });
@@ -150,5 +170,13 @@ export function startApp(root: HTMLElement): void {
   };
 
   const main = h('main', { id: 'main' }, importPanel.element, playbackHost, sound.element, exporter.element);
-  root.replaceChildren(h('a', { href: '#player', class: 'skip-link' }, t('skipToPlayer')), header, main);
+  root.replaceChildren(h('a', { href: '#player', class: 'skip-link' }, t('skipToPlayer')), updateNotice, header, main);
+
+  return {
+    hasData: () => state.table !== null,
+    showUpdateNotice: () => {
+      updateShown = true;
+      renderUpdateNotice();
+    },
+  };
 }

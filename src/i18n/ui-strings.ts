@@ -4,6 +4,8 @@ export const uiStringsEn: Record<string, string> = {
   tagline: 'Hear your spreadsheet: each row is a moment, each column a voice.',
   language: 'Language',
   skipToPlayer: 'Skip to player',
+  updateReady: 'A new version of Datenrolle is ready. Reload the page to use it, then open your file again.',
+  updateReload: 'Reload now',
 
   // import panel
   importHeading: '1. Load data',
@@ -170,6 +172,8 @@ export const uiStringsDe: Record<string, string> = {
   tagline: 'Hören Sie Ihre Tabelle: Jede Zeile ist ein Moment, jede Spalte eine Stimme.',
   language: 'Sprache',
   skipToPlayer: 'Zum Abspielen springen',
+  updateReady: 'Eine neue Version von Datenrolle ist bereit. Laden Sie die Seite neu, um sie zu nutzen, und öffnen Sie danach Ihre Datei erneut.',
+  updateReload: 'Jetzt neu laden',
 
   importHeading: '1. Daten laden',
   dropHint: 'Ziehen Sie eine Tabellendatei hierher oder wählen Sie eine aus. Ihre Daten bleiben auf diesem Computer.',

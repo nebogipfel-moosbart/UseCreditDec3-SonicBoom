@@ -34,7 +34,7 @@ Nothing required is incomplete. These are ideas for later, not started:
 
 - **Test in Firefox and Safari.** Only Chromium (Chrome and Edge) was available here. The app uses standard web features, but Safari in particular may treat files opened from the disk differently.
 - **Longer exports.** Files are limited to 15 minutes because the whole piece renders in memory. Rendering in parts would lift the limit.
-- **Update notice.** When a new version is deployed, the installed app updates silently on the next visit; a short "new version" note would help.
+- ~~**Update notice.**~~ Done after delivery (D37): a new version reloads an empty page by itself and shows a notice when data is loaded.
 - **Richer instruments.** The bundled sets use one loudness layer per note; more layers would make quiet and loud notes differ in colour, not only in volume.
 - **Background encoding.** MP3 and OGG encoding runs on the page in small steps; a worker would keep the page smoother during long exports.
 
@@ -46,6 +46,7 @@ The owner answered on 2026-12-03 between 08:26 and 08:46 UTC:
 - **Hosting:** yes to GitHub Pages. The owner made the repository public and changed the settings; the site is live at <https://nebogipfel-moosbart.github.io/UseCreditDec3-SonicBoom/> and updates with every push to `main` (D31).
 - **MP3 licence:** acceptable (D14). **Default file type:** MP3 (D17).
 - **Instruments:** "Add all of those, plus a Glass harmonica, if available. Would a Theremin be? Drumkit?" Done: a marimba and strings (cello and violin) recorded by the University of Iowa, free for any use, and computed bells, glass harmonica, choir, theremin (gliding between notes), and drum kit (one drum per column in roll mode) (D32 to D36). 122 unit tests and 52 browser tests pass.
+- **Old copy after an update:** the owner saw the old instrument list right after publishing, because the offline copy answers first. New versions now take over by themselves (D37); 54 browser tests pass.
 
 ## Questions for the owner
 

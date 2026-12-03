@@ -189,3 +189,8 @@ Numbers D20 to D29 come from the playback thread, which worked in parallel; late
 - **Reason:** General MIDI has no glass harmonica or theremin; these are the closest matches that every General MIDI player has.
 - **Alternative:** leave those columns on the default Electric Piano 1, which would sound nothing like what the user heard.
 
+## D37. New versions take over by themselves
+- **Decision:** The service worker serves the stored copy first, so a new version arrives in the background and the first visit after a deployment still shows the old one. When the new version takes over, a page with no data loaded reloads itself at once. A page with data shows a notice ("A new version of Datenrolle is ready") with a "Reload now" button, so nobody loses their work. An installed app also looks for a new version whenever it comes back into view.
+- **Reason:** On 2026-12-03 the owner opened the site right after the new instruments were published and saw the old instrument list. A beginner should never need to know that a second reload is required.
+- **Alternative:** network first, cache only when offline. Always current, but every visit waits for the network, and a slow connection makes the app feel broken.
+

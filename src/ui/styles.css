@@ -133,6 +133,9 @@ th.rownum { color: var(--muted); font-weight: 400; text-align: right; }
 
 .skip-link { position: absolute; left: -999px; top: 0; background: var(--surface); padding: 0.5rem; z-index: 10; }
 .skip-link:focus { left: 0.5rem; }
+.update-notice { margin: 0.5rem 1rem; padding: 0.6rem 1rem; border: 2px solid var(--accent); border-radius: 6px; background: var(--surface); }
+.update-notice:empty { display: none; }
+.update-notice button { margin-left: 0.25rem; }
 
 .examples { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-top: 0.75rem; }
 .playback-host > h2 { margin-bottom: 0.5rem; }
