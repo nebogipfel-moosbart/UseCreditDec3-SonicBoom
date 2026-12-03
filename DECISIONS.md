@@ -72,3 +72,28 @@ The owner was not available during the build, so these are the builder's calls.
 - **Decision:** Browser tests build `src/playback/index.ts` in memory with Vite's build API into one script that defines `window.Datenrolle`, and load it into a blank page. Live-playback tests start Chromium with `--autoplay-policy=no-user-gesture-required`.
 - **Reason:** No test-only page ships in the build, and the tests run the same code the app bundles.
 - **Alternative:** a test page inside `dist/`. Simpler, but it would ship to users.
+
+## D5. Text columns can play as categories
+- **Decision:** Before playback, each distinct text in a text column gets a number (1, 2, 3 … in order of first appearance). The column stays silent by default (role "Off"); a user who sets it to "Notes" hears one pitch per category.
+- **Reason:** The project instructions say text cells are rests "unless the user maps them otherwise". This gives that mapping without a new control.
+- **Alternative:** a separate category editor that assigns each text a note. More control, more interface; a candidate for later.
+
+## D6. Roll mode is chosen automatically for presence data
+- **Decision:** When a new file loads, Datenrolle picks roll mode if every column that would play holds only 1 (or only 0 and 1), and voice mode otherwise. Changing import settings for the same file keeps the user's choice.
+- **Reason:** Presence data (seen / not seen) sounds right as holes in a roll, measurements sound right as melodies. A sensible default instead of another control, as the playback thread suggested.
+- **Alternative:** always start in voice mode. Presence data would then play as repeated same-pitch notes.
+
+## D7. Sound controls: five presets, basic controls in view, the rest under "More options"
+- **Decision:** Presets "Gentle melody", "Piano roll", "Night", "Bright bells", and "Exact pitch" change only the musical settings and keep column choices. Scale, key, lowest and highest note, volume, and one row per column (role, mute, solo) are always visible. Value curve, threshold, joining holes, note length, and brightness sit under "More options". Mode, reading order, look, tempo, and loop stay in the player.
+- **Reason:** A beginner sees one decision at a time; the advanced controls exist but stay out of the way.
+- **Alternative:** every control on one screen. Faster for experts, overwhelming for a first visit.
+
+## D8. Example datasets are generated, not real
+- **Decision:** Two examples ship: "Weather of a made-up year" (52 weeks, three measurements, some empty cells) and "Garden birds" (64 mornings, five species, 1 or empty). Both come from fixed formulas and a seeded random generator, and they pass through the normal importer as CSV text.
+- **Reason:** The project rules forbid real or personal data. Going through the importer shows a beginner the same summary they will see with their own file.
+- **Alternative:** bundled CSV files. Same result, one more thing to keep in sync.
+
+## D9. Settings files
+- **Decision:** "Save settings" downloads `datenrolle-settings.json`, the whole settings object as indented JSON. "Load settings" accepts any JSON file and repairs it (`normalizeSettings`): unknown fields are dropped, missing ones get defaults, and numbers are clamped. A file that is not JSON gives a plain message.
+- **Reason:** No lock-in, and a settings file from an older version or a hand edit never breaks the tool.
+- **Alternative:** store settings only in the browser. Easier, but not portable and not shareable.

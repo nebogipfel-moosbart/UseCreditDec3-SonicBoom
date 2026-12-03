@@ -19,11 +19,12 @@ export interface ImportPanel {
 
 const PREVIEW_SHOW = 50;
 
-export function createImportPanel(onResult: (r: ImportResult) => void): ImportPanel {
+export function createImportPanel(onResult: (r: ImportResult, fresh: boolean) => void, extra?: () => HTMLElement): ImportPanel {
   const client = new ImportClient();
   let options: ImportOptions = {};
   let result: ImportResult | null = null;
   let busy = false;
+  let fresh = false;
 
   const root = h('section', { class: 'panel import-panel', 'aria-labelledby': 'import-heading' });
   const fileInput = h('input', {
@@ -90,6 +91,7 @@ export function createImportPanel(onResult: (r: ImportResult) => void): ImportPa
         h('p', { class: 'hint' }, t('formatsHint')),
         fileInput,
       ),
+      extra ? extra() : "",
       renderPasteBox(),
       status,
       errorBox,
@@ -118,7 +120,7 @@ export function createImportPanel(onResult: (r: ImportResult) => void): ImportPa
       status.textContent = '';
       announce(t('loadedAnnounce', { name: label, rows: result.table.rowCount, columns: result.table.columns.length }));
       renderDetails();
-      onResult(result);
+      onResult(result, fresh);
     } catch (e) {
       const err = e instanceof ImportError ? e : new ImportError('errUnexpected', { detail: String(e) });
       status.textContent = '';
@@ -136,16 +138,19 @@ export function createImportPanel(onResult: (r: ImportResult) => void): ImportPa
 
   async function loadFile(f: File): Promise<void> {
     options = {};
+    fresh = true;
     await run(client.importFile(f, baseOptions()), f.name);
   }
 
   async function loadBytes(bytes: ArrayBuffer, name: string): Promise<void> {
     options = {};
+    fresh = true;
     await run(client.importBytes(bytes, name, baseOptions()), name);
   }
 
   async function loadText(text: string): Promise<void> {
     options = {};
+    fresh = true;
     pasteBox.hidden = true;
     await run(client.importText(text, baseOptions()), t('pastedData'));
   }
@@ -153,6 +158,7 @@ export function createImportPanel(onResult: (r: ImportResult) => void): ImportPa
   function change(patch: Partial<ImportOptions>): void {
     if (busy) return;
     options = { ...options, ...patch };
+    fresh = false;
     void run(client.reimport(baseOptions()), result?.fileName ?? '');
   }
 

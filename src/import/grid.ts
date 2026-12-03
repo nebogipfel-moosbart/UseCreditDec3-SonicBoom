@@ -193,6 +193,23 @@ function detectHeader(grid: Cell[][]): HeaderPlan {
     return { header: null, header2: null, dataStart: h, titleRows: nonBlank.slice(0, pos) };
   }
 
+  // Sparse rows just above the found start (only numbers or dates, in columns the data uses) are data too.
+  {
+    const dataCols = new Set<number>();
+    for (let p = dataPos; p < Math.min(nonBlank.length, dataPos + 10); p++) for (const c of numericCols(nonBlank[p])) dataCols.add(c);
+    while (dataPos > 0) {
+      const cls = classes(nonBlank[dataPos - 1]);
+      let filled = 0;
+      let fits = true;
+      cls.forEach((k, c) => {
+        if (k === null) return;
+        filled++;
+        if ((k !== 'n' && k !== 'd') || !dataCols.has(c)) fits = false;
+      });
+      if (filled === 0 || !fits) break;
+      dataPos--;
+    }
+  }
   const dataStart = nonBlank[dataPos];
   if (dataPos === 0) return { header: null, header2: null, dataStart, titleRows: [] };
   const prev = nonBlank[dataPos - 1];

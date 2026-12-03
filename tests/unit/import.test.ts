@@ -217,6 +217,15 @@ describe('broken input gives a friendly message, never a crash', () => {
   });
 });
 
+describe('sparse data', () => {
+  it('keeps sparse rows right below the header as data', () => {
+    const r = importText('Morning,Robin,Wren\n1,,\n2,,\n3,1,1\n4,1,\n5,,1\n');
+    expect(r.detected.headerRow).toBe(1);
+    expect(r.table.rowCount).toBe(5);
+    expect(r.notes.map((n) => n.code)).not.toContain('titleRowsSkipped');
+  });
+});
+
 describe('totals and pasted German tables', () => {
   it('leaves out a total row at the end and reports it', () => {
     const r = importText('Quelle: Amt\n\nKreis;Einwohner\nA;1.234\nB;2.345\nC;3.456\nSumme;7.035\n');

@@ -133,3 +133,18 @@ th.rownum { color: var(--muted); font-weight: 400; text-align: right; }
 
 .skip-link { position: absolute; left: -999px; top: 0; background: var(--surface); padding: 0.5rem; z-index: 10; }
 .skip-link:focus { left: 0.5rem; }
+
+.examples { display: flex; flex-wrap: wrap; gap: 0.5rem; align-items: center; margin-top: 0.75rem; }
+.playback-host > h2 { margin-bottom: 0.5rem; }
+.preset-row { display: grid; grid-template-columns: repeat(auto-fill, minmax(12rem, 1fr)); gap: 0.5rem; }
+.preset { display: grid; text-align: left; gap: 0.15rem; padding: 0.6rem 0.75rem; }
+.preset-name { font-weight: 600; }
+.preset-desc { color: var(--muted); font-size: 0.85rem; }
+.slider-row { display: flex; align-items: center; gap: 0.5rem; }
+.slider-row output { min-width: 4.5rem; font-variant-numeric: tabular-nums; }
+.columns-table { max-height: none; }
+.columns-table th .hint { display: block; font-weight: 400; }
+button.toggle { min-height: 2rem; padding: 0.2rem 0.6rem; }
+.more-options { margin-top: 1rem; }
+.more-options > summary { cursor: pointer; font-weight: 600; }
+.settings-message { min-height: 1.5rem; color: var(--muted); }
