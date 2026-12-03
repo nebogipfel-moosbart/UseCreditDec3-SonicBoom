@@ -2,11 +2,13 @@
 import { h } from './dom';
 import { t, setLang, getLang, onLangChange, type Lang } from '../i18n';
 import { createImportPanel } from './import-panel';
-import { createSoundPanel } from './sound-panel';
+import { createSoundPanel, ensureInstrumentsFor } from './sound-panel';
+import { onInstrumentsChange } from '../playback/instruments';
+import { registerBundledSets } from '../instruments/loaders';
 import { EXAMPLES } from './examples';
 import type { ImportResult } from '../import/types';
 import type { DataTable } from '../model/table';
-import { mountPlayback } from '../playback';
+import { mountPlayback, render, tableFromColumns, settingsForTable, ensureInstrument, type RenderOptions } from '../playback';
 import { prepareTable, chooseMode } from './prepare';
 
 export interface AppState {
@@ -33,9 +35,16 @@ export function startApp(root: HTMLElement): void {
 
   const sound = createSoundPanel({
     getSettings: () => playback.getSettings(),
-    setSettings: (s) => playback.setSettings(s),
+    setSettings: (s) => {
+      playback.setSettings(s);
+      // Instruments named in the settings (for example from a loaded settings file) load in the background.
+      void ensureInstrumentsFor(s).then(() => sound.refresh());
+    },
     getTable: () => state.table,
-    instruments: () => [['', t('builtInSynth')]],
+  });
+  onInstrumentsChange(() => sound.refresh());
+  registerBundledSets('sounds/').catch(() => {
+    /* Without the bundled sets (for example from a file:// page) the synthesiser still plays. */
   });
 
   const examplesRow = () =>
@@ -110,6 +119,13 @@ export function startApp(root: HTMLElement): void {
     getSettings: () => playback.getSettings(),
     getTable: () => state.table,
     player: playback.player,
+    /** Render the current table with the current settings, as export does. */
+    render: async (opts: RenderOptions = {}) => {
+      const s = playback.getSettings();
+      await ensureInstrumentsFor(s);
+      return state.table ? render(state.table, s, opts) : null;
+    },
+    engine: { tableFromColumns, settingsForTable, render, ensureInstrument },
   };
 
   const main = h('main', { id: 'main' }, importPanel.element, playbackHost, sound.element);

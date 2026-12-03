@@ -1,0 +1,89 @@
+{
+  "format": "datenrolle-instrument/1",
+  "id": "recorder",
+  "name": {
+    "en": "Recorder (flute)",
+    "de": "Blockflöte"
+  },
+  "licence": "CC0-1.0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "author": "FreePats project: Eugene Vlaskin (performance, recording), Roberto (editing)",
+  "source": "https://freepats.zenvoid.org/Wind/recorder.html",
+  "download": "https://freepats.zenvoid.org/Wind/Recorder1/Recorder-SFZ+FLAC-20201205.7z",
+  "changes": "One sample per pitch zone, mixed to mono, resampled to 32000 Hz, trimmed after the loop end, and normalised by Datenrolle's build script.",
+  "release": 0.12,
+  "samples": [
+    {
+      "file": "C5_01.flac",
+      "root": 72,
+      "low": 69,
+      "high": 74,
+      "loopStart": 0.724896,
+      "loopEnd": 2.167729
+    },
+    {
+      "file": "E5_01.flac",
+      "root": 76,
+      "low": 75,
+      "high": 77,
+      "loopStart": 0.349146,
+      "loopEnd": 2.648687
+    },
+    {
+      "file": "Fs5_01.flac",
+      "root": 78,
+      "low": 78,
+      "high": 79,
+      "loopStart": 0.594417,
+      "loopEnd": 2.520146
+    },
+    {
+      "file": "Gs5_01.flac",
+      "root": 80,
+      "low": 80,
+      "high": 81,
+      "loopStart": 0.210417,
+      "loopEnd": 2.700208
+    },
+    {
+      "file": "As5_01.flac",
+      "root": 82,
+      "low": 82,
+      "high": 83,
+      "loopStart": 0.283875,
+      "loopEnd": 3.176979
+    },
+    {
+      "file": "C6_01.flac",
+      "root": 84,
+      "low": 84,
+      "high": 85,
+      "loopStart": 0.255563,
+      "loopEnd": 2.372292
+    },
+    {
+      "file": "D6_01.flac",
+      "root": 86,
+      "low": 86,
+      "high": 87,
+      "loopStart": 0.224583,
+      "loopEnd": 1.802188
+    },
+    {
+      "file": "F6_01.flac",
+      "root": 89,
+      "low": 88,
+      "high": 91,
+      "loopStart": 0.451792,
+      "loopEnd": 2.839896
+    },
+    {
+      "file": "A6_01.flac",
+      "root": 93,
+      "low": 92,
+      "high": 100,
+      "loopStart": 0.359271,
+      "loopEnd": 2.240021
+    }
+  ]
+}

@@ -1,0 +1,73 @@
+{
+  "format": "datenrolle-instrument/1",
+  "id": "kalimba",
+  "name": {
+    "en": "Kalimba",
+    "de": "Kalimba"
+  },
+  "licence": "CC0-1.0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "author": "FreePats project: Xavimart, Gonzalo, and Roberto (recording, editing)",
+  "source": "https://freepats.zenvoid.org/Ethnic/kalimba.html",
+  "download": "https://freepats.zenvoid.org/Ethnic/Kalimba/Kalimba-SFZ-20190723.tar.xz",
+  "changes": "One sample per pitch zone, mixed to mono, resampled to 32000 Hz, trimmed and faded out, and normalised by Datenrolle's build script.",
+  "release": 0.4,
+  "samples": [
+    {
+      "file": "F3_01.flac",
+      "root": 53,
+      "low": 48,
+      "high": 56,
+      "tune": 17.6
+    },
+    {
+      "file": "1_01.flac",
+      "root": 60,
+      "low": 57,
+      "high": 61,
+      "tune": 36.9
+    },
+    {
+      "file": "2_01.flac",
+      "root": 63,
+      "low": 62,
+      "high": 63,
+      "tune": 7.3
+    },
+    {
+      "file": "3_01.flac",
+      "root": 64,
+      "low": 64,
+      "high": 65,
+      "tune": -40.4
+    },
+    {
+      "file": "4_01.flac",
+      "root": 67,
+      "low": 66,
+      "high": 67,
+      "tune": 14.7
+    },
+    {
+      "file": "5_01.flac",
+      "root": 68,
+      "low": 68,
+      "high": 70,
+      "tune": 16.5
+    },
+    {
+      "file": "6_01.flac",
+      "root": 72,
+      "low": 71,
+      "high": 72,
+      "tune": 25.4
+    },
+    {
+      "file": "7_01.flac",
+      "root": 73,
+      "low": 73,
+      "high": 84,
+      "tune": -16.9
+    }
+  ]
+}

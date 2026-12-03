@@ -9,13 +9,24 @@ import type { PlaybackSettings, ScaleName, ColumnRole } from '../model/settings'
 import { COLUMN_ROLES, defaultSettings, normalizeSettings } from '../model/settings';
 import type { DataTable } from '../model/table';
 import { keyName, noteName } from '../playback/scales';
+import { ensureInstrument, instrumentInfo, listInstruments, type InstrumentInfo } from '../playback/instruments';
+import { InstrumentLoadError, loadSampleFolder, loadSoundFont, type FolderFile } from '../instruments/loaders';
+import { getLang } from '../i18n';
 
 export interface SoundPanelHost {
   getSettings(): PlaybackSettings;
   setSettings(s: PlaybackSettings): void;
   getTable(): DataTable | null;
-  /** Instruments to offer per column: [id, label]. The empty id is the built-in synthesiser. */
-  instruments(): [string, string][];
+}
+
+export function instrumentLabel(info: InstrumentInfo): string {
+  return typeof info.name === 'string' ? info.name : info.name[getLang()] ?? info.name.en;
+}
+
+/** Load every instrument the settings use, so playback and export have them ready. */
+export async function ensureInstrumentsFor(s: PlaybackSettings): Promise<void> {
+  const ids = [...new Set(s.columns.map((c) => c.instrument).filter((id) => id))];
+  await Promise.all(ids.map((id) => ensureInstrument(id).catch(() => null)));
 }
 
 export interface SoundPanel {
@@ -58,6 +69,59 @@ export function createSoundPanel(host: SoundPanelHost): SoundPanel {
   const root = h('section', { class: 'panel sound-panel', 'aria-labelledby': 'sound-heading' });
   const loadInput = h('input', { type: 'file', accept: '.json,application/json', class: 'sr-only', id: 'settings-input', tabindex: '-1' });
   const message = h('p', { class: 'settings-message', role: 'status' });
+  const instStatus = h('p', { class: 'settings-message', role: 'status' });
+  const sf2Input = h('input', { type: 'file', accept: '.sf2', class: 'sr-only', id: 'sf2-input', tabindex: '-1' });
+  const folderInput = h('input', { type: 'file', class: 'sr-only', id: 'folder-input', tabindex: '-1', multiple: true, webkitdirectory: true });
+
+  async function useInstrument(id: string, apply: (s: PlaybackSettings) => PlaybackSettings, focusId?: string): Promise<void> {
+    update(apply, focusId);
+    if (!id) return;
+    const info = instrumentInfo(id);
+    const label = info ? instrumentLabel(info) : id;
+    instStatus.textContent = t('instrumentLoading', { name: label });
+    try {
+      await ensureInstrument(id);
+      instStatus.textContent = t('instrumentReady', { name: label });
+    } catch (e) {
+      const err = e instanceof InstrumentLoadError ? e : new InstrumentLoadError('errInstrument');
+      instStatus.textContent = t(err.code, { name: label, ...err.params });
+    }
+  }
+
+  function loadError(e: unknown): void {
+    const err = e instanceof InstrumentLoadError ? e : new InstrumentLoadError('errInstrument');
+    instStatus.textContent = t(err.code, { name: '', ...err.params });
+  }
+
+  sf2Input.addEventListener('change', async () => {
+    const f = sf2Input.files?.[0];
+    sf2Input.value = '';
+    if (!f) return;
+    instStatus.textContent = t('instrumentLoading', { name: f.name });
+    try {
+      const ids = await loadSoundFont(f);
+      // Use the first preset for every column that plays, so the user hears the new set at once.
+      await useInstrument(ids[0], (x) => ({ ...x, columns: x.columns.map((c) => ({ ...c, instrument: ids[0] })) }));
+      instStatus.textContent = t('soundFontLoaded', { name: f.name, count: ids.length });
+    } catch (e) {
+      loadError(e);
+    }
+  });
+
+  folderInput.addEventListener('change', async () => {
+    const list = Array.from(folderInput.files ?? []);
+    folderInput.value = '';
+    if (list.length === 0) return;
+    const files: FolderFile[] = list.map((f) => ({ path: (f as File & { webkitRelativePath?: string }).webkitRelativePath || f.name, file: f }));
+    const folder = files[0].path.includes('/') ? files[0].path.split('/')[0] : '';
+    instStatus.textContent = t('instrumentLoading', { name: folder || list[0].name });
+    try {
+      const id = await loadSampleFolder(files, folder);
+      await useInstrument(id, (x) => ({ ...x, columns: x.columns.map((c) => ({ ...c, instrument: id })) }));
+    } catch (e) {
+      loadError(e);
+    }
+  });
   let moreOpen = false;
 
   loadInput.addEventListener('change', async () => {
@@ -150,7 +214,7 @@ export function createSoundPanel(host: SoundPanelHost): SoundPanel {
       slider('volume-slider', t('volume'), 0, 1, 0.05, s.volume, (v) => `${Math.round(v * 100)} %`, (v) => update((x) => ({ ...x, volume: v }), 'volume-slider')),
     );
 
-    const instruments = host.instruments();
+    const instruments: [string, string][] = [['', t('builtInSynth')], ...listInstruments().map((i): [string, string] => [i.id, instrumentLabel(i)])];
     const columnRows = (table?.columns ?? []).map((col, i) => {
       const cs = s.columns.find((c) => c.name === col.name);
       if (!cs) return null;
@@ -186,7 +250,13 @@ export function createSoundPanel(host: SoundPanelHost): SoundPanel {
               h('label', { for: instId, class: 'sr-only' }, t('instrumentFor', { column: col.name })),
               h(
                 'select',
-                { id: instId, onchange: (e: Event) => setCol({ instrument: (e.target as HTMLSelectElement).value }, instId) },
+                {
+                  id: instId,
+                  onchange: (e: Event) => {
+                    const v = (e.target as HTMLSelectElement).value;
+                    void useInstrument(v, (x) => ({ ...x, columns: x.columns.map((c) => (c.name === col.name ? { ...c, instrument: v } : c)) }), instId);
+                  },
+                },
                 instruments.map(([id, label]) => h('option', { value: id, selected: id === cs.instrument }, label)),
               ),
             )
@@ -251,6 +321,33 @@ export function createSoundPanel(host: SoundPanelHost): SoundPanel {
       h('div', { class: 'preset-row', role: 'group', 'aria-label': t('presets') }, presetButtons),
       h('h3', {}, t('musicHeading')),
       basics,
+      h('h3', {}, t('instrumentsHeading')),
+      table && instruments.length > 1
+        ? h(
+            'div',
+            { class: 'settings-grid' },
+            select<string>(
+              'all-inst-select',
+              t('instrumentAll'),
+              [['*', t('instrumentMixed')], ...instruments],
+              commonInstrument(s),
+              (v) => {
+                if (v !== '*') void useInstrument(v, (x) => ({ ...x, columns: x.columns.map((c) => ({ ...c, instrument: v })) }), 'all-inst-select');
+              },
+              t('instrumentAllHint'),
+            ),
+          )
+        : '',
+      h(
+        'div',
+        { class: 'button-row' },
+        h('button', { type: 'button', onclick: () => sf2Input.click() }, t('loadSoundFont')),
+        h('button', { type: 'button', onclick: () => folderInput.click() }, t('loadFolder')),
+        sf2Input,
+        folderInput,
+      ),
+      instStatus,
+      renderLicences(),
       h('h3', {}, t('columnsHeading')),
       columnsTable,
       more,
@@ -278,8 +375,40 @@ export function createSoundPanel(host: SoundPanelHost): SoundPanel {
     );
   }
 
+  function renderLicences(): HTMLElement {
+    const infos = listInstruments();
+    return h(
+      'details',
+      { class: 'licences' },
+      h('summary', {}, t('soundLicences')),
+      h(
+        'ul',
+        {},
+        h('li', {}, h('strong', {}, t('builtInSynth')), ': ', t('synthLicence')),
+        infos.map((i) =>
+          h(
+            'li',
+            {},
+            h('strong', {}, instrumentLabel(i)),
+            ': ',
+            i.licence ? i.licence : t('licenceUnknown'),
+            i.author ? ` · ${i.author}` : '',
+            i.source ? [' · ', h('a', { href: i.source, target: '_blank', rel: 'noopener' }, t('sourceLink'))] : '',
+          ),
+        ),
+      ),
+    );
+  }
+
   render();
   return { element: root, refresh: render };
+}
+
+function commonInstrument(s: PlaybackSettings): string {
+  const used = s.columns.filter((c) => c.role === 'pitch');
+  if (used.length === 0) return '*';
+  const first = used[0].instrument;
+  return used.every((c) => c.instrument === first) ? first : '*';
 }
 
 export function saveSettings(s: PlaybackSettings): void {

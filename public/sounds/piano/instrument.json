@@ -1,0 +1,77 @@
+{
+  "format": "datenrolle-instrument/1",
+  "id": "piano",
+  "name": {
+    "en": "Upright piano",
+    "de": "Klavier"
+  },
+  "licence": "CC0-1.0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "author": "FreePats project: Gonzalo and Roberto (recording, editing); Kawai upright piano of Inma Martínez de Miguel",
+  "source": "https://freepats.zenvoid.org/Piano/acoustic-grand-piano.html#UprightKW",
+  "download": "https://freepats.zenvoid.org/Piano/UprightPianoKW/UprightPianoKW-small-SFZ+FLAC-20190703.7z",
+  "changes": "One sample per pitch zone, mixed to mono, resampled to 32000 Hz, trimmed and faded out, and normalised by Datenrolle's build script.",
+  "release": 0.25,
+  "samples": [
+    {
+      "file": "B1vH.flac",
+      "root": 35,
+      "low": 33,
+      "high": 38
+    },
+    {
+      "file": "Fs2vH.flac",
+      "root": 42,
+      "low": 39,
+      "high": 46
+    },
+    {
+      "file": "Ds3vH.flac",
+      "root": 51,
+      "low": 47,
+      "high": 54
+    },
+    {
+      "file": "A3vH.flac",
+      "root": 57,
+      "low": 55,
+      "high": 60
+    },
+    {
+      "file": "Ds4vH.flac",
+      "root": 63,
+      "low": 61,
+      "high": 66
+    },
+    {
+      "file": "A4vH.flac",
+      "root": 69,
+      "low": 67,
+      "high": 72
+    },
+    {
+      "file": "Ds5vH.flac",
+      "root": 75,
+      "low": 73,
+      "high": 78
+    },
+    {
+      "file": "A5vH.flac",
+      "root": 81,
+      "low": 79,
+      "high": 84
+    },
+    {
+      "file": "Ds6vH.flac",
+      "root": 87,
+      "low": 85,
+      "high": 90
+    },
+    {
+      "file": "A6vH.flac",
+      "root": 93,
+      "low": 91,
+      "high": 94
+    }
+  ]
+}

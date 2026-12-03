@@ -90,7 +90,8 @@ export function createSynthOutput(
 
 /** A note that has been handed to the audio graph, so it can be silenced early. */
 export interface ScheduledVoice {
-  osc: OscillatorNode;
+  /** The sound source: an oscillator (synthesiser) or a buffer source (sampled instrument). */
+  osc: AudioScheduledSourceNode;
   gain: GainNode;
   start: number;
   end: number;

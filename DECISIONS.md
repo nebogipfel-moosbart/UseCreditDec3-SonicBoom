@@ -97,3 +97,23 @@ The owner was not available during the build, so these are the builder's calls.
 - **Decision:** "Save settings" downloads `datenrolle-settings.json`, the whole settings object as indented JSON. "Load settings" accepts any JSON file and repairs it (`normalizeSettings`): unknown fields are dropped, missing ones get defaults, and numbers are clamped. A file that is not JSON gives a plain message.
 - **Reason:** No lock-in, and a settings file from an older version or a hand edit never breaks the tool.
 - **Alternative:** store settings only in the browser. Easier, but not portable and not shareable.
+
+## D10. Bundled instrument sets: four CC0 sets from FreePats
+- **Decision:** Bundle an upright piano, a kalimba, a recorder, and a xylophone, all from the FreePats project and all dedicated to the public domain (CC0 1.0). Each set is cut down to one sample per pitch zone, mono, 32 kHz FLAC, about 200 to 900 KB, and loads only when chosen.
+- **Reason:** CC0 means no conditions at all, so exports made with these sounds can be shared freely. The four sounds differ clearly (struck string, plucked tongue, sustained wind, struck bar). FLAC is lossless and every current browser decodes it.
+- **Alternative:** the Salamander Grand Piano (CC BY 3.0). Excellent, but it obliges every user to credit the author when sharing exports; the CC0 piano avoids that. MP3 samples would be smaller but start with a short silence that would shift the timing.
+
+## D11. Bundled samples are retuned to the note they play
+- **Decision:** The build script measures each kalimba and xylophone sample and tunes it to equal temperament; the xylophone, which sounds an octave above its written note, is mapped to its real pitch.
+- **Reason:** In sonification, pitch carries the data. A note must sound the same pitch whichever instrument plays it. A browser test checks the pitch of every bundled set.
+- **Alternative:** keep the original tuning, as a musician would expect from a real kalimba. Charming, but up to 80 cents off.
+
+## D12. One sampler inside the engine, used by live playback and export
+- **Decision:** Each column names an instrument (empty means the built-in synthesiser). When a note is scheduled, the engine plays the sample nearest in pitch, shifted by playback rate, through a low-pass filter driven by "brightness", with the same loudness, length, and left–right position as the synthesiser. An instrument that is still loading falls back to the synthesiser.
+- **Reason:** Export must sound exactly like live playback, so both use the same code. The fallback means nothing ever goes silent.
+- **Alternative:** a full SoundFont synthesiser library (for example SpessaSynth, Apache-2.0, about 5.7 MB unpacked). Far more complete, but large, and its output would not be shared with the existing engine.
+
+## D13. Own readers for SoundFont and SFZ files
+- **Decision:** Datenrolle reads SoundFont 2 files (presets, key and velocity ranges, root keys, tuning, loops, attenuation, release) and SFZ files (regions with inherited opcodes) with about 400 lines of its own code. Sample folders work in three ways: an `instrument.json` manifest (the format of the bundled sets), an SFZ file, or audio files named by note (`C4.wav`, `F#3.flac`, `Piano_A2_v1.wav`, `60.wav`).
+- **Reason:** These readers are small, and owning them avoids a dependency for each format. A test writes a SoundFont and reads it back.
+- **Alternative:** the `soundfont2` npm package (MIT, last release 2024-10). Similar size, but one more dependency to track, and SFZ would still need its own code.

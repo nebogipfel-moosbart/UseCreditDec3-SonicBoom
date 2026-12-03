@@ -1,0 +1,80 @@
+{
+  "format": "datenrolle-instrument/1",
+  "id": "xylophone",
+  "name": {
+    "en": "Xylophone",
+    "de": "Xylofon"
+  },
+  "licence": "CC0-1.0",
+  "licenceUrl": "https://creativecommons.org/publicdomain/zero/1.0/",
+  "author": "Versilian Studios LLC (Versilian Community Sample Library, CC0), assembled by Roberto for the FreePats project",
+  "source": "https://freepats.zenvoid.org/ChromaticPercussion/xylophone.html",
+  "download": "https://freepats.zenvoid.org/ChromaticPercussion/Xylophone1/Xylophone-MediumMallets-SFZ+FLAC-20200706.tar.gz",
+  "changes": "One sample per pitch zone, mixed to mono, resampled to 32000 Hz, trimmed and faded out, and normalised by Datenrolle's build script.",
+  "release": 0.3,
+  "samples": [
+    {
+      "file": "C3_ff.flac",
+      "root": 60,
+      "low": 58,
+      "high": 63,
+      "tune": -13.5
+    },
+    {
+      "file": "G3_ff.flac",
+      "root": 67,
+      "low": 64,
+      "high": 69,
+      "tune": -12.2
+    },
+    {
+      "file": "C4_ff.flac",
+      "root": 72,
+      "low": 70,
+      "high": 75,
+      "tune": -11.9
+    },
+    {
+      "file": "G4_ff.flac",
+      "root": 79,
+      "low": 76,
+      "high": 81,
+      "tune": -13.8
+    },
+    {
+      "file": "C5_ff.flac",
+      "root": 84,
+      "low": 82,
+      "high": 87,
+      "tune": -15.1
+    },
+    {
+      "file": "G5_ff.flac",
+      "root": 91,
+      "low": 88,
+      "high": 93,
+      "tune": -16.2
+    },
+    {
+      "file": "C6_ff.flac",
+      "root": 96,
+      "low": 94,
+      "high": 99,
+      "tune": -16.5
+    },
+    {
+      "file": "G6_ff.flac",
+      "root": 103,
+      "low": 100,
+      "high": 105,
+      "tune": -20.6
+    },
+    {
+      "file": "C7_ff.flac",
+      "root": 108,
+      "low": 106,
+      "high": 111,
+      "tune": -15.6
+    }
+  ]
+}

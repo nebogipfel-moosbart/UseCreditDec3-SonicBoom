@@ -1,0 +1,45 @@
+{
+  "format": "datenrolle-sound-index/1",
+  "sets": [
+    {
+      "id": "piano",
+      "name": {
+        "en": "Upright piano",
+        "de": "Klavier"
+      },
+      "licence": "CC0-1.0",
+      "path": "sounds/piano/",
+      "bytes": 483632
+    },
+    {
+      "id": "kalimba",
+      "name": {
+        "en": "Kalimba",
+        "de": "Kalimba"
+      },
+      "licence": "CC0-1.0",
+      "path": "sounds/kalimba/",
+      "bytes": 266088
+    },
+    {
+      "id": "recorder",
+      "name": {
+        "en": "Recorder (flute)",
+        "de": "Blockflöte"
+      },
+      "licence": "CC0-1.0",
+      "path": "sounds/recorder/",
+      "bytes": 921708
+    },
+    {
+      "id": "xylophone",
+      "name": {
+        "en": "Xylophone",
+        "de": "Xylofon"
+      },
+      "licence": "CC0-1.0",
+      "path": "sounds/xylophone/",
+      "bytes": 214648
+    }
+  ]
+}

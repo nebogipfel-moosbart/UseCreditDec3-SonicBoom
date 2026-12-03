@@ -5,6 +5,7 @@
 import type { CompiledRoll, NoteEvent } from './compile';
 import type { StepScheduler, StepSink } from './scheduler';
 import { playNote, type ScheduledVoice, type SynthOutput } from './synth';
+import { loadedInstrument, playSample } from './instruments';
 
 export class SynthSink implements StepSink {
   private readonly buf: NoteEvent[] = [];
@@ -28,7 +29,10 @@ export class SynthSink implements StepSink {
       let steps = note.duration;
       // A note never rings past the loop end; the loop start re-triggers what is still held.
       if (loop && step <= loop.end) steps = Math.min(steps, loop.end + 1 - step);
-      const voice = playNote(this.ctx, this.out, note, time, steps / tempo);
+      // A column with a loaded sampled instrument plays samples; anything else uses the synthesiser.
+      const inst = loadedInstrument(this.roll.lanes[note.lane]?.instrument ?? '');
+      const voice =
+        (inst && playSample(this.ctx, this.out, inst, note, time, steps / tempo)) || playNote(this.ctx, this.out, note, time, steps / tempo);
       this.onNote?.(voice, note, time);
     }
   }

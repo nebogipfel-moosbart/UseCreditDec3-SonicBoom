@@ -11,3 +11,17 @@ export { defaultSettings, settingsForTable, normalizeSettings } from '../model/s
 export { RollView, type RollGeometry } from './roll-view';
 export { mountPlayback, TEMPO_STEPS, type PlaybackPanel, type PlaybackPanelOptions } from './panel';
 export { STRINGS, type Lang, type Strings } from './strings';
+export {
+  registerInstrument,
+  registerLoadedInstrument,
+  listInstruments,
+  ensureInstrument,
+  loadedInstrument,
+  instrumentInfo,
+  onInstrumentsChange,
+  pickZone,
+  playSample,
+  type SampledInstrument,
+  type SampleZone,
+  type InstrumentInfo,
+} from './instruments';
