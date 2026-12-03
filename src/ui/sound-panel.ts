@@ -69,7 +69,7 @@ export function createSoundPanel(host: SoundPanelHost): SoundPanel {
   const root = h('section', { class: 'panel sound-panel', 'aria-labelledby': 'sound-heading' });
   const loadInput = h('input', { type: 'file', accept: '.json,application/json', class: 'sr-only', id: 'settings-input', tabindex: '-1' });
   const message = h('p', { class: 'settings-message', role: 'status' });
-  const instStatus = h('p', { class: 'settings-message', role: 'status' });
+  const instStatus = h('p', { class: 'settings-message instrument-status', role: 'status' });
   const sf2Input = h('input', { type: 'file', accept: '.sf2', class: 'sr-only', id: 'sf2-input', tabindex: '-1' });
   const folderInput = h('input', { type: 'file', class: 'sr-only', id: 'folder-input', tabindex: '-1', multiple: true, webkitdirectory: true });
 
@@ -400,8 +400,16 @@ export function createSoundPanel(host: SoundPanelHost): SoundPanel {
     );
   }
 
+  /** Re-draw the panel and keep keyboard focus on the same control, so background updates never move it. */
+  function refresh(): void {
+    const active = document.activeElement;
+    const focusId = active instanceof HTMLElement && root.contains(active) ? active.id : '';
+    render();
+    if (focusId && document.activeElement !== document.getElementById(focusId)) document.getElementById(focusId)?.focus();
+  }
+
   render();
-  return { element: root, refresh: render };
+  return { element: root, refresh };
 }
 
 function commonInstrument(s: PlaybackSettings): string {

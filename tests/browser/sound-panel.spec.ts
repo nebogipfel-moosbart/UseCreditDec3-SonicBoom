@@ -85,12 +85,12 @@ test('settings save as JSON and load back', async ({ page }) => {
   await page.getByRole('button', { name: 'Reset sound' }).click();
   expect((await settings(page)).scale).toBe('pentatonic-major');
   await page.locator('#settings-input').setInputFiles(path!);
-  await expect(page.locator('.settings-message')).toContainText('Settings loaded');
+  await expect(page.locator('.settings-message:not(.instrument-status)')).toContainText('Settings loaded');
   expect((await settings(page)).scale).toBe('blues');
 
   // A broken settings file gives a message, not a crash.
   await page.locator('#settings-input').setInputFiles({ name: 'bad.json', mimeType: 'application/json', buffer: Buffer.from('{oops') });
-  await expect(page.locator('.settings-message')).toContainText('Could not read bad.json');
+  await expect(page.locator('.settings-message:not(.instrument-status)')).toContainText('Could not read bad.json');
 });
 
 test('every form control in the sound panel has an accessible name', async ({ page }) => {
