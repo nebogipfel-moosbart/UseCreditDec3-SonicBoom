@@ -2,6 +2,7 @@
 import type { ImportOptions, ImportResult } from './types';
 import { ImportError } from './types';
 import type { WorkerRequest, WorkerResponse } from './worker';
+import { makeImportWorker } from './make-worker';
 
 type Pending = { resolve: (r: ImportResult) => void; reject: (e: ImportError) => void };
 
@@ -14,7 +15,7 @@ export class ImportClient {
 
   constructor() {
     try {
-      this.worker = new Worker(new URL('./worker.ts', import.meta.url), { type: 'module' });
+      this.worker = makeImportWorker();
       this.worker.onmessage = (ev: MessageEvent<WorkerResponse>) => {
         const msg = ev.data;
         const p = this.pending.get(msg.id);

@@ -14,7 +14,8 @@ More than 45 minutes remained at the start, so all milestones are in scope, in o
 | 3. Interface for shaping the sound | done (07:44 UTC) |
 | 4. Instrument sets | done (07:58 UTC) |
 | 5. Export | done (08:11 UTC) |
-| 6. Optional: MIDI (Musical Instrument Digital Interface) export, German interface, offline install | German interface done along the way; the rest not started |
+| README for non-developers | done (08:24 UTC) |
+| 6. Optional: MIDI (Musical Instrument Digital Interface) export, German interface, offline install | German interface done along the way; offline install done (08:24 UTC), plus the single file `datenrolle.html`; MIDI export in progress |
 
 ## What works
 
@@ -24,11 +25,13 @@ More than 45 minutes remained at the start, so all milestones are in scope, in o
 - **Sound panel** (`src/ui/sound-panel.ts`): five ready-made sounds, scale, key, lowest and highest note, volume, a role per column (notes, loudness, note length, left–right, brightness, off), mute and solo, and under "More options" the value curve, threshold, joined holes, note length, and brightness. Settings save and load as JSON. Two generated example datasets. Text columns can play as categories; presence data opens in roll mode.
 - **Instruments** (`src/playback/instruments.ts`, `src/instruments/`): four bundled CC0 (public domain) sets from FreePats (upright piano, kalimba, recorder, xylophone), each loaded only when chosen and tuned to equal temperament. A SoundFont (.sf2) loader and a sample-folder loader (an `instrument.json` manifest, an SFZ file, or files named by note such as `C4.wav`). One instrument for all columns or one per column; the synthesiser plays whenever an instrument is missing or still loading. Licences listed in the interface and in DEPENDENCIES.md.
 - **Export** (`src/export/`, `src/ui/export-panel.ts`): step 4 of the page saves MP3 (the default), OGG Vorbis, WAV 16 bit, or WAV 24 bit. The panel shows the exact length before saving and a progress bar while it renders and encodes. The loop range alone is saved when the loop is on; pieces over 15 minutes get a plain message. MP3 files carry a LAME tag, so they decode to exactly the samples that went in.
-- **Tests:** `npm test` runs 103 unit tests (38 importer tests on synthetic fixtures in `tests/fixtures/`, including a 100,000-row CSV and XLSX and five broken files). `npm run build && npm run test:browser` runs 37 Chromium tests: export (each format downloads, FFmpeg decodes it without complaint at 44,100 samples per second in stereo, its length matches the screen to the sample, progress is shown; each format matches a live recording of the player with waveform correlation 0.998), instruments (licences listed, switching sets changes the rendered audio, pitch of every bundled set, SoundFont and sample-folder loading, a broken SoundFont), sound panel (first-time user flow, keyboard only, settings file, accessible names), import panel (file picker, overrides, sheet choice, paste, broken files, 100,000 rows without freezing, German), offline-render pitch and timing, live timing under load, transport, keyboard use.
+- **Offline and single file:** the multi-file build stores itself in the browser on the first visit (service worker) and can be installed as an app. `datenrolle.html` holds everything in one file and works by double-click from the disk, offline.
+- **README** for non-developers: five steps in English and German, plus which file to open.
+- **Tests:** `npm test` runs 103 unit tests (38 importer tests on synthetic fixtures in `tests/fixtures/`, including a 100,000-row CSV and XLSX and five broken files). `npm run build && npm run test:browser` runs 41 Chromium tests: offline (the app, a bundled instrument, and MP3 export work with the network off after the first visit; the manifest and icons load; `datenrolle.html` works from a `file://` address with its import worker; `dist/index.html` from the disk shows an explanation), export (each format downloads, FFmpeg decodes it without complaint at 44,100 samples per second in stereo, its length matches the screen to the sample, progress is shown; each format matches a live recording of the player with waveform correlation 0.998), instruments (licences listed, switching sets changes the rendered audio, pitch of every bundled set, SoundFont and sample-folder loading, a broken SoundFont), sound panel (first-time user flow, keyboard only, settings file, accessible names), import panel (file picker, overrides, sheet choice, paste, broken files, 100,000 rows without freezing, German), offline-render pitch and timing, live timing under load, transport, keyboard use.
 
 ## Next
 
-- README for non-developers, then optional extras in this order if time remains: offline installation, MIDI (Musical Instrument Digital Interface) export.
+- MIDI export, then the final verification pass and the thread summary.
 
 ## Blocked
 

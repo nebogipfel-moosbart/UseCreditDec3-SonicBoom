@@ -3,10 +3,21 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="theme-color" content="#0b5cad" />
+    <meta name="description" content="Hear your spreadsheet: each row is a moment, each column a voice." />
     <title>Datenrolle</title>
+    <link rel="icon" href="./icon.svg" type="image/svg+xml" />
+    <link rel="manifest" href="./manifest.webmanifest" />
   </head>
   <body>
-    <div id="app"></div>
+    <div id="app">
+      <!--boot-->
+      <div style="max-width: 40rem; margin: 3rem auto; padding: 0 1rem; font-family: system-ui, sans-serif; line-height: 1.5">
+        <p><strong>Datenrolle is starting…</strong> If this message stays, your browser did not run the app. This happens when <code>index.html</code> is opened straight from the disk. Open <code>datenrolle.html</code> instead, which works with a double-click, or open this folder through a web server.</p>
+        <p lang="de"><strong>Datenrolle startet …</strong> Bleibt diese Meldung stehen, hat Ihr Browser die App nicht ausgeführt. Das passiert, wenn <code>index.html</code> direkt von der Festplatte geöffnet wird. Öffnen Sie stattdessen <code>datenrolle.html</code>, das per Doppelklick funktioniert, oder öffnen Sie diesen Ordner über einen Webserver.</p>
+      </div>
+      <!--/boot-->
+    </div>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

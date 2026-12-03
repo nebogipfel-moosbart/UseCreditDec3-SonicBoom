@@ -2,6 +2,7 @@
  * Loading instrument sets: the bundled sets (on demand, from public/sounds/), SoundFont files,
  * and sample folders (with an instrument.json manifest, an SFZ file, or audio files named by note).
  */
+import { fetchAsset } from './asset-fetch';
 import { registerInstrument, type InstrumentInfo, type SampleZone, type SampledInstrument } from '../playback/instruments';
 import { parseSf2, type Sf2File, type Sf2Preset } from './sf2';
 
@@ -125,19 +126,19 @@ export interface BundledSet {
 
 /** Register the bundled sets listed in sounds/index.json; each loads when first chosen. */
 export async function registerBundledSets(base = 'sounds/'): Promise<BundledSet[]> {
-  const res = await fetch(base + 'index.json');
+  const res = await fetchAsset(base + 'index.json');
   if (!res.ok) throw new InstrumentLoadError('errBundledIndex');
   const index = (await res.json()) as { sets: BundledSet[] };
   for (const set of index.sets) {
     const dir = base.replace(/sounds\/$/, '') + set.path;
     const info: InstrumentInfo = { id: set.id, name: set.name, kind: 'bundled', licence: set.licence };
     registerInstrument(info, async () => {
-      const r = await fetch(dir + 'instrument.json');
+      const r = await fetchAsset(dir + 'instrument.json');
       if (!r.ok) throw new InstrumentLoadError('errBundledIndex');
       const m = (await r.json()) as Manifest;
       Object.assign(info, { licenceUrl: m.licenceUrl, author: m.author, source: m.source });
       return instrumentFromManifest(set.id, m, async (file) => {
-        const f = await fetch(dir + file);
+        const f = await fetchAsset(dir + file);
         if (!f.ok) throw new InstrumentLoadError('errAudioDecode', { name: file });
         return f.arrayBuffer();
       });
