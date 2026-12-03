@@ -6,3 +6,5 @@ export { Player, type PlayerState, type PlayerOptions } from './player';
 export { render, renderRoll, renderDuration, type RenderOptions } from './render';
 export { createSynthOutput, playNote, harmonicAmplitudes, ENVELOPE, TIMBRE_STEPS } from './synth';
 export { sampleTable } from './sample';
+export { tableFromColumns } from '../model/table';
+export { defaultSettings, settingsForTable, normalizeSettings } from '../model/settings';
