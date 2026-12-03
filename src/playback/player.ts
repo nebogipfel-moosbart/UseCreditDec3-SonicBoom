@@ -82,7 +82,7 @@ export class Player extends EventTarget {
     return this.roll.stepToRow(step);
   }
 
-  /** Load a compiled roll. Keeps the current sheet row, so switching order or mode does not jump. */
+  /** Load a compiled roll. When paused or playing it keeps the current sheet row, so switching order or mode does not jump. */
   setRoll(roll: CompiledRoll, settings: PlaybackSettings): void {
     const prevRow = this.roll ? this.currentRow : 0;
     const wasPlaying = this._state === 'playing';
@@ -93,7 +93,9 @@ export class Player extends EventTarget {
     this.volume = settings.volume;
     this.loopRows = { on: settings.loop, start: settings.loopStart, end: settings.loopEnd };
     const row = Math.min(Math.max(0, roll.rowCount - 1), prevRow);
-    this.pos = roll.rowCount > 0 ? roll.rowToStep(row) : 0;
+    // Stopped: go to the start of the (possibly new) reading order. Paused or playing: stay on the row.
+    if (this._state === 'stopped') this.pos = this.loopRange()?.start ?? 0;
+    else this.pos = roll.rowCount > 0 ? roll.rowToStep(row) : 0;
     if (this.out && this.ctx) {
       this.out.master.gain.setTargetAtTime(masterGainFor(this.volume, roll.audibleLaneCount()), this.ctx.currentTime, 0.02);
     }

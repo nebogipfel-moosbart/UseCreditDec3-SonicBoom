@@ -8,3 +8,6 @@ export { createSynthOutput, playNote, harmonicAmplitudes, ENVELOPE, TIMBRE_STEPS
 export { sampleTable } from './sample';
 export { tableFromColumns } from '../model/table';
 export { defaultSettings, settingsForTable, normalizeSettings } from '../model/settings';
+export { RollView, type RollGeometry } from './roll-view';
+export { mountPlayback, TEMPO_STEPS, type PlaybackPanel, type PlaybackPanelOptions } from './panel';
+export { STRINGS, type Lang, type Strings } from './strings';
