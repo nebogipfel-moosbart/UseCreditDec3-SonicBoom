@@ -20,7 +20,7 @@ export const EXPORT_CHANNELS = 2;
 /**
  * Largest file Datenrolle makes: 4 GB. A WAV file cannot be larger (its size fields have 32 bits),
  * and browsers handle downloads up to this size well. At 192 kbit/s an MP3 file reaches it after
- * about 46 hours; a 16-bit WAV file after about 6 hours 45 minutes.
+ * about 50 hours; a 16-bit WAV file after about 6 hours 45 minutes.
  */
 export const MAX_EXPORT_BYTES = 0xffffffff;
 /** From this size on, the panel warns that the file will be large. */

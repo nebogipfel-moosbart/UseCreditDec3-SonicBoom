@@ -18,7 +18,7 @@ Datenrolle turns a spreadsheet into music. It reads the rows one after another, 
 - **Language.** Switch between English and German at the top right.
 - **Drum kit and theremin.** With the drum kit in roll mode, each column plays its own drum: kick, snare, hi-hat, and so on. In voice mode, low values play low drums and high values play cymbals. The theremin slides from each note to the next, so a column becomes one continuous line; an empty cell breaks the line.
 - **Your own instruments.** "Load SoundFont (.sf2)…" reads a SoundFont 2 instrument file. "Load sample folder…" reads a folder of recordings named by note, such as `C4.wav`, or a folder with an SFZ instrument file. Check the licence of sounds you load before you share music made with them.
-- **Large files.** Datenrolle reads 100,000 rows without freezing. One audio file can be up to 15 minutes long; for longer pieces, raise the tempo or turn on the loop and save a part.
+- **Large files.** Datenrolle reads 100,000 rows without freezing. Audio files can be as long as you like, up to a file size of 4 GB (about 6¾ hours as WAV, or 50 hours as MP3). Before you save, the page shows how large the file will be. A long piece takes a few minutes to save; keep the tab open, or press "Cancel" to stop.
 
 ### Which file to open
 
@@ -50,7 +50,7 @@ Datenrolle macht aus einer Tabelle Musik. Sie liest die Zeilen nacheinander, wie
 - **Sprache.** Oben rechts wechseln Sie zwischen Deutsch und Englisch.
 - **Schlagzeug und Theremin.** Mit dem Schlagzeug im Rollenmodus spielt jede Spalte eine eigene Trommel: Bassdrum, Snare, Hi-Hat und so weiter. Im Stimmenmodus spielen niedrige Werte tiefe Trommeln und hohe Werte Becken. Das Theremin gleitet von jedem Ton zum nächsten, sodass eine Spalte zu einer durchgehenden Linie wird; eine leere Zelle unterbricht die Linie.
 - **Eigene Instrumente.** „SoundFont (.sf2) laden …“ liest eine SoundFont-2-Instrumentdatei. „Sample-Ordner laden …“ liest einen Ordner mit Aufnahmen, die nach Tönen benannt sind (etwa `C4.wav`), oder einen Ordner mit einer SFZ-Instrumentdatei. Prüfen Sie die Lizenz geladener Klänge, bevor Sie damit gemachte Musik weitergeben.
-- **Große Dateien.** Datenrolle liest 100.000 Zeilen, ohne einzufrieren. Eine Audiodatei darf bis zu 15 Minuten lang sein; für längere Stücke erhöhen Sie das Tempo oder schalten die Schleife an und speichern einen Teil.
+- **Große Dateien.** Datenrolle liest 100.000 Zeilen, ohne einzufrieren. Audiodateien dürfen beliebig lang sein, bis zu einer Dateigröße von 4 GB (etwa 6¾ Stunden als WAV oder 50 Stunden als MP3). Vor dem Speichern zeigt die Seite, wie groß die Datei wird. Ein langes Stück braucht einige Minuten zum Speichern; lassen Sie den Tab offen, oder drücken Sie „Abbrechen“.
 
 ### Welche Datei öffnen?
 
