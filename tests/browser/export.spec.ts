@@ -91,7 +91,7 @@ test('MIDI saves the notes as a Standard MIDI File', async ({ page }) => {
   await expect(page.locator('.export-status')).toContainText('Saved example-weather.mid');
 });
 
-test('the loop range alone is saved, and very long pieces get a plain message', async ({ page }) => {
+test('the loop range alone is saved, and long pieces show their size and a plain note', async ({ page }) => {
   await loadWeather(page);
   await page.locator('.dr-loop-from').fill('11');
   await page.locator('.dr-loop-from').dispatchEvent('change');
@@ -104,13 +104,32 @@ test('the loop range alone is saved, and very long pieces get a plain message', 
   await page.locator('#export-heading').scrollIntoViewIfNeeded();
   await page.screenshot({ path: '/tmp/claude-0/shots/export-panel.png' });
 
-  // 20,000 rows at 4 rows per second would last 83 minutes: the panel explains instead of trying.
+  // 20,000 rows at 4 rows per second last 83 minutes: that can be saved now, with a note that it takes a while.
   await page.locator('.dr-loop-on').uncheck();
   const big = Array.from({ length: 20001 }, (_, i) => (i === 0 ? 'value' : String(i % 17))).join('\n');
   await page.locator('#file-input').setInputFiles({ name: 'long.csv', mimeType: 'text/csv', buffer: Buffer.from(big) });
   await expect(page.locator('.import-summary')).toContainText('rows: 20,000');
-  await expect(length).toContainText('longer than the limit of 15 minutes');
+  await expect(length).toContainText('Length: 1 h 23 min.');
+  await expect(page.locator('#export-size')).toHaveText('File size: about 120.0 MB.');
+  await expect(page.locator('#export-warning')).toHaveText(/This is a long piece, so saving can take a few minutes\. Keep this tab open; you can cancel at any time\./);
+  await expect(page.getByRole('button', { name: 'Save audio file' })).toBeEnabled();
+
+  // As 16-bit WAV the same piece is large: a warning names the size and what MP3 would need.
+  await page.getByLabel('File type').selectOption('wav16');
+  await expect(page.locator('#export-warning')).toHaveText(
+    'This file will be large: about 882.2 MB. Saving can take several minutes and needs that much free space on your computer. An MP3 file of the same piece would be about 120.0 MB.',
+  );
+
+  // At the slowest tempo it would last 22 hours: too much for a WAV file (4 GB at most), still fine as MP3.
+  await page.getByRole('slider', { name: 'Tempo' }).focus();
+  await page.keyboard.press('Home');
+  await expect(page.getByRole('slider', { name: 'Tempo' })).toHaveAttribute('aria-valuetext', '0.25 rows per second');
+  await expect(length).toContainText('This would last 22 h 13 min, and the WAV file would be about 14.1 GB: more than the 4 GB a WAV file can hold.');
   await expect(page.getByRole('button', { name: 'Save audio file' })).toBeDisabled();
+  await page.getByLabel('File type').selectOption('mp3');
+  await expect(length).toContainText('Length: 22 h 13 min.');
+  await expect(page.locator('#export-warning')).toContainText('This file will be large: about 1.9 GB.');
+  await expect(page.getByRole('button', { name: 'Save audio file' })).toBeEnabled();
 });
 
 test('each exported format sounds the same as live playback', async ({ page }) => {
@@ -185,9 +204,10 @@ test('each exported format sounds the same as live playback', async ({ page }) =
     const out: Record<string, { corr: number; levelDb: number; lag: number }> = {};
     for (const fmt of ['wav16', 'wav24', 'mp3', 'ogg']) {
       const res = await D.exportAudio(table, settings, fmt);
+      const bytes = new Uint8Array(await res.blob.arrayBuffer());
       const chs = fmt.startsWith('wav')
-        ? D.decodeWav(res.bytes).channels
-        : await ctx.decodeAudioData(res.bytes.slice().buffer).then((b: AudioBuffer) => [b.getChannelData(0), b.getChannelData(1)]);
+        ? D.decodeWav(bytes).channels
+        : await ctx.decodeAudioData(bytes.buffer).then((b: AudioBuffer) => [b.getChannelData(0), b.getChannelData(1)]);
       out[fmt] = compare(mono(chs));
     }
     await ctx.close();

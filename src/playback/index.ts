@@ -3,7 +3,7 @@ export { compileRoll, CompiledRoll, scaleValue, scaleColumn, type NoteEvent, typ
 export { SCALE_STEPS, midiToFreq, noteName, keyName, scaleNotes, valueToMidi, laneNotes } from './scales';
 export { StepScheduler, type LoopRange, type StepSink } from './scheduler';
 export { Player, type PlayerState, type PlayerOptions } from './player';
-export { render, renderRoll, renderDuration, type RenderOptions } from './render';
+export { render, renderRoll, renderRollInSegments, renderDuration, RenderCancelled, type RenderOptions, type SegmentOptions } from './render';
 export { createSynthOutput, playNote, harmonicAmplitudes, ENVELOPE, TIMBRE_STEPS } from './synth';
 export { sampleTable } from './sample';
 export { tableFromColumns } from '../model/table';

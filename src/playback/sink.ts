@@ -11,6 +11,18 @@ import { kitKey } from './kit';
 /** A gliding note slides from the previous note of its column only if that note ended at most this many rows before (so a rest breaks the line). */
 const GLIDE_GAP_ROWS = 0.5;
 
+/**
+ * A time that falls on a whole sample (as step times usually do) moves a thousandth of a sample
+ * earlier. Rounding errors could otherwise start a note one sample late in one render and on time
+ * in another; this way every render, and every export segment, starts it on the same sample.
+ */
+export function onSample(time: number, sampleRate: number): number {
+  const x = time * sampleRate;
+  const n = Math.round(x);
+  if (Math.abs(x - n) >= 1e-6) return time;
+  return n === 0 ? 0 : (n - 1e-3) / sampleRate;
+}
+
 export class SynthSink implements StepSink {
   private readonly buf: NoteEvent[] = [];
   scheduler: StepScheduler | null = null;
@@ -28,6 +40,7 @@ export class SynthSink implements StepSink {
   scheduleStep(step: number, time: number, resume: boolean): void {
     const sch = this.scheduler;
     if (!sch) return;
+    const at = onSample(time, this.ctx.sampleRate);
     const tempo = sch.rowsPerSecond;
     const loop = sch.loop;
     const notes = this.roll.notesAt(step, resume, this.buf);
@@ -45,8 +58,9 @@ export class SynthSink implements StepSink {
         if (prev && time > prev.start && time - prev.end <= GLIDE_GAP_ROWS / tempo) opts = { fromMidi: prev.midi };
         this.lastNote.set(note.lane, { midi: note.midi, start: time, end: time + seconds });
       }
-      const voice = (inst && playSample(this.ctx, this.out, inst, note, time, seconds, opts)) || playNote(this.ctx, this.out, note, time, seconds);
-      this.onNote?.(voice, note, time);
+      // null: a note that began before this context's time 0 (export segments) and has already ended.
+      const voice = inst && inst.zones.length > 0 ? playSample(this.ctx, this.out, inst, note, at, seconds, opts) : playNote(this.ctx, this.out, note, at, seconds);
+      if (voice) this.onNote?.(voice, note, time);
     }
   }
 }

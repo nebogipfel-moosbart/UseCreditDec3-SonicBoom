@@ -9,7 +9,7 @@ import { registerBuiltinInstruments } from '../instruments/builtin';
 import { EXAMPLES } from './examples';
 import type { ImportResult } from '../import/types';
 import type { DataTable } from '../model/table';
-import { mountPlayback, render, tableFromColumns, settingsForTable, ensureInstrument, Player, compileRoll, type RenderOptions } from '../playback';
+import { mountPlayback, render, renderRoll, renderRollInSegments, tableFromColumns, settingsForTable, ensureInstrument, Player, compileRoll, type RenderOptions } from '../playback';
 import { decodeWav } from '../export/wav';
 import { prepareTable, chooseMode } from './prepare';
 import { createExportPanel } from './export-panel';
@@ -166,7 +166,7 @@ export function startApp(root: HTMLElement): App {
     },
     /** Make an audio file of the current table, as the Save button does, without downloading it. */
     exportAudio: async (format: Parameters<typeof exportAudio>[2]) => (state.table ? exportAudio(state.table, playback.getSettings(), format) : null),
-    engine: { tableFromColumns, settingsForTable, render, ensureInstrument, exportAudio, Player, compileRoll, decodeWav },
+    engine: { tableFromColumns, settingsForTable, render, renderRoll, renderRollInSegments, ensureInstrument, exportAudio, Player, compileRoll, decodeWav },
   };
 
   const main = h('main', { id: 'main' }, importPanel.element, playbackHost, sound.element, exporter.element);
