@@ -88,6 +88,31 @@ export function createSynthOutput(
   };
 }
 
+/**
+ * Start time for an oscillator that continues a note begun at `when` (< 0) in an earlier context.
+ * Browsers start an oscillator on the first whole sample at or after its start time, with phase 0.
+ * The new oscillator starts on the first sample from 0 on where the original's phase comes round
+ * to a whole cycle (within 1/10,000 of a cycle), so its waveform lines up with the original.
+ * The few samples before it fall in the part of an export segment that is thrown away.
+ */
+export function phaseMatchedStart(when: number, freq: number, sampleRate: number): number {
+  const began = Math.ceil(when * sampleRate);
+  const perSample = freq / sampleRate;
+  let best = 0;
+  let bestDist = 1;
+  for (let k = 0; k < sampleRate; k++) {
+    const cycles = (k - began) * perSample;
+    const d = Math.abs(cycles - Math.round(cycles));
+    if (d < bestDist) {
+      best = k;
+      bestDist = d;
+      if (d < 1e-4) break;
+    }
+  }
+  // Just before the sample, so rounding can never push the start to the next one.
+  return best === 0 ? 0 : (best - 1e-3) / sampleRate;
+}
+
 /** A note that has been handed to the audio graph, so it can be silenced early. */
 export interface ScheduledVoice {
   /** The sound source: an oscillator (synthesiser) or a buffer source (sampled instrument). */
@@ -100,6 +125,10 @@ export interface ScheduledVoice {
 /**
  * Schedule one note. `when` and `seconds` are in the context's time.
  * Returns the voice so the transport can stop it on pause or seek.
+ *
+ * A negative `when` means the note began before this context's time 0: export renders long pieces
+ * in segments, and a note that is still sounding where a segment begins continues from the level and
+ * waveform phase it has reached. Returns null when such a note has already ended.
  */
 export function playNote(
   ctx: BaseAudioContext,
@@ -107,7 +136,13 @@ export function playNote(
   note: NoteEvent,
   when: number,
   seconds: number,
-): ScheduledVoice {
+): ScheduledVoice | null {
+  const len = Math.max(0.02, seconds);
+  const attackEnd = when + Math.min(ENVELOPE.attack, len / 2);
+  const end = when + len;
+  const stopAt = end + ENVELOPE.tail;
+  if (stopAt <= 0) return null;
+
   const osc = ctx.createOscillator();
   const step = Math.round(Math.min(1, Math.max(0, note.timbre)) * (TIMBRE_STEPS - 1));
   osc.setPeriodicWave(out.waves[step]);
@@ -115,14 +150,34 @@ export function playNote(
 
   const gain = ctx.createGain();
   const peak = VOICE_PEAK * (0.15 + 0.85 * note.velocity * note.velocity);
+  const held = peak * ENVELOPE.sustain;
   const g = gain.gain;
-  const len = Math.max(0.02, seconds);
-  const attackEnd = when + Math.min(ENVELOPE.attack, len / 2);
-  const end = when + len;
-  g.setValueAtTime(0, when);
-  g.linearRampToValueAtTime(peak, attackEnd);
-  g.setTargetAtTime(peak * ENVELOPE.sustain, attackEnd, ENVELOPE.decay);
-  g.setTargetAtTime(0, end, ENVELOPE.release);
+  let startAt = when;
+  if (when >= 0) {
+    g.setValueAtTime(0, when);
+    g.linearRampToValueAtTime(peak, attackEnd);
+    g.setTargetAtTime(held, attackEnd, ENVELOPE.decay);
+    g.setTargetAtTime(0, end, ENVELOPE.release);
+  } else {
+    // Continue the envelope from the level it has at time 0.
+    if (attackEnd > 0) {
+      g.setValueAtTime((peak * -when) / (attackEnd - when), 0);
+      g.linearRampToValueAtTime(peak, attackEnd);
+      g.setTargetAtTime(held, attackEnd, ENVELOPE.decay);
+      g.setTargetAtTime(0, end, ENVELOPE.release);
+    } else {
+      const decayed = (t: number) => held + (peak - held) * Math.exp(-(t - attackEnd) / ENVELOPE.decay);
+      if (end > 0) {
+        g.setValueAtTime(decayed(0), 0);
+        g.setTargetAtTime(held, 0, ENVELOPE.decay);
+        g.setTargetAtTime(0, end, ENVELOPE.release);
+      } else {
+        g.setValueAtTime(decayed(end) * Math.exp(end / ENVELOPE.release), 0);
+        g.setTargetAtTime(0, 0, ENVELOPE.release);
+      }
+    }
+    startAt = phaseMatchedStart(when, Math.fround(note.freq), ctx.sampleRate);
+  }
 
   const pan = ctx.createStereoPanner();
   pan.pan.value = note.pan;
@@ -130,8 +185,8 @@ export function playNote(
   osc.connect(gain);
   gain.connect(pan);
   pan.connect(out.input);
-  osc.start(when);
-  osc.stop(end + ENVELOPE.tail);
+  osc.start(startAt);
+  osc.stop(stopAt);
   osc.onended = () => {
     try {
       pan.disconnect();
@@ -139,7 +194,7 @@ export function playNote(
       /* ignore */
     }
   };
-  return { osc, gain, start: when, end: end + ENVELOPE.tail };
+  return { osc, gain, start: when, end: stopAt };
 }
 
 /** Fade a voice out quickly (about 30 ms) from `when`, used by pause, stop, and seek. */

@@ -72,6 +72,8 @@ export class CompiledRoll {
   readonly lanes: Lane[];
   readonly mode: 'roll' | 'voice';
   readonly scale: ScaleName;
+  /** Roll mode: neighbouring holes join into one held note. */
+  readonly joinHoles: boolean;
   /** Lowest and highest note the settings allow. */
   readonly noteRange: { low: number; high: number };
   /** Scaled values per lane, indexed by sheet row. */
@@ -89,6 +91,7 @@ export class CompiledRoll {
     this.rowCount = table.rowCount;
     this.mode = settings.mode;
     this.scale = settings.scale;
+    this.joinHoles = settings.mode === 'roll' && settings.joinHoles;
     this.noteRange = { low: settings.lowNote, high: settings.highNote };
     this.reverse = settings.order === 'bottom-first';
     const byName = new Map(settings.columns.map((c) => [c.name, c]));

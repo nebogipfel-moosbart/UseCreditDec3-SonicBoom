@@ -5,9 +5,9 @@ import { execFileSync } from 'node:child_process';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { encodeWav, decodeWav } from '../../src/export/wav';
-import { encodeAudio } from '../../src/export/encode';
-import { addLameInfoTag, countFrames, crc16 } from '../../src/export/mp3-tag';
-import { exportPlan, exportTail, MAX_EXPORT_MINUTES } from '../../src/export/export';
+import { encodeAudio, createAudioEncoder } from '../../src/export/encode';
+import { addLameInfoTag, countFrames, crc16, Mp3StreamInfo } from '../../src/export/mp3-tag';
+import { exportPlan, exportTail, estimateBytes, exceedsLimit, MAX_EXPORT_BYTES } from '../../src/export/export';
 import { compileRoll } from '../../src/playback/compile';
 import { tableFromColumns } from '../../src/model/table';
 import { settingsForTable } from '../../src/model/settings';
@@ -41,7 +41,7 @@ const dir = mkdtempSync(join(tmpdir(), 'datenrolle-export-'));
 function ffDecode(bytes: Uint8Array, ext: string): Float32Array {
   const file = join(dir, `t-${Math.random().toString(36).slice(2)}.${ext}`);
   writeFileSync(file, bytes);
-  const raw = execFileSync('ffmpeg', ['-v', 'error', '-i', file, '-f', 'f32le', '-acodec', 'pcm_f32le', '-']);
+  const raw = execFileSync('ffmpeg', ['-v', 'error', '-i', file, '-f', 'f32le', '-acodec', 'pcm_f32le', '-'], { maxBuffer: 1 << 28 });
   return new Float32Array(raw.buffer, raw.byteOffset, raw.byteLength / 4);
 }
 
@@ -152,7 +152,7 @@ describe('export plan', () => {
   it('saves every row once, plus the fade-out tail', () => {
     const s = { ...settingsForTable(table), tempo: 4 };
     const p = exportPlan(compileRoll(table, s), s);
-    expect(p).toMatchObject({ fromStep: 0, toStep: 10, firstRow: 1, lastRow: 10, rows: 10, loopOnly: false, tooLong: false, silent: false });
+    expect(p).toMatchObject({ fromStep: 0, toStep: 10, firstRow: 1, lastRow: 10, rows: 10, loopOnly: false, silent: false });
     expect(p.samples).toBe(Math.ceil((10 / 4 + exportTail()) * SR));
     expect(p.seconds).toBeCloseTo(2.5 + exportTail(), 6);
   });
@@ -164,10 +164,84 @@ describe('export plan', () => {
     expect(exportPlan(compileRoll(table, rev), rev)).toMatchObject({ fromStep: 4, toStep: 8, firstRow: 3, lastRow: 6, rows: 4 });
   });
 
-  it('flags pieces that are too long or silent', () => {
-    const s = { ...settingsForTable(table), tempo: 10 / (MAX_EXPORT_MINUTES * 60 + 5) };
-    expect(exportPlan(compileRoll(table, s), s).tooLong).toBe(true);
+  it('flags silent pieces', () => {
     const muted = { ...settingsForTable(table), columns: settingsForTable(table).columns.map((c) => ({ ...c, mute: true })) };
     expect(exportPlan(compileRoll(table, muted), muted).silent).toBe(true);
+  });
+
+  it('allows long pieces up to a 4 GB file: about 6 h 45 min of 16-bit WAV, far longer as MP3', () => {
+    // 10 rows lasting 7 hours: too large as WAV, fine as MP3 and OGG; MIDI never has a limit.
+    const s = { ...settingsForTable(table), tempo: 10 / (7 * 3600) };
+    const p = exportPlan(compileRoll(table, s), s);
+    expect(exceedsLimit(p, 'wav16')).toBe(true);
+    expect(exceedsLimit(p, 'wav24')).toBe(true);
+    expect(exceedsLimit(p, 'mp3')).toBe(false);
+    expect(exceedsLimit(p, 'ogg')).toBe(false);
+    expect(exceedsLimit(p, 'midi')).toBe(false);
+    // Six hours of 16-bit WAV still fit.
+    const six = { ...s, tempo: 10 / (6 * 3600) };
+    expect(exceedsLimit(exportPlan(compileRoll(table, six), six), 'wav16')).toBe(false);
+    expect(estimateBytes(p, 'wav16')).toBeGreaterThan(MAX_EXPORT_BYTES);
+  });
+
+  it('estimates WAV sizes exactly and MP3 sizes within two frames', async () => {
+    const s = { ...settingsForTable(table), tempo: 4 };
+    const p = exportPlan(compileRoll(table, s), s);
+    expect(estimateBytes(p, 'wav16')).toBe(44 + p.samples * 4);
+    expect(estimateBytes(p, 'wav24')).toBe(44 + p.samples * 6);
+    const ch = [new Float32Array(p.samples), new Float32Array(p.samples)];
+    const mp3 = await encodeAudio(ch, SR, 'mp3', { wasm: wasm('mp3') });
+    expect(Math.abs(estimateBytes(p, 'mp3') - mp3.length)).toBeLessThan(2 * 627);
+  });
+});
+
+describe('streaming export', () => {
+  it('CRC-16 from a table gives the same result as bit by bit', () => {
+    const data = Uint8Array.from({ length: 5000 }, (_, i) => (i * 7919) & 0xff);
+    let slow = 0;
+    for (const byte of data) {
+      slow ^= byte;
+      for (let k = 0; k < 8; k++) slow = slow & 1 ? (slow >>> 1) ^ 0xa001 : slow >>> 1;
+    }
+    expect(crc16(data, 0, data.length)).toBe(slow);
+    expect(crc16(data, 2500, 5000, crc16(data, 0, 2500))).toBe(slow);
+  });
+
+  it('the LAME tag comes out the same whether the stream arrives whole or in odd-sized pieces', async () => {
+    const ch = tone(3, 523);
+    const tagged = await encodeAudio(ch, SR, 'mp3', { wasm: wasm('mp3') });
+    const tagSize = Math.floor((144 * 192000) / SR);
+    const raw = tagged.subarray(tagSize);
+    for (const piece of [1, 2, 3, 5, 626, 627, 1000, 4096]) {
+      const info = new Mp3StreamInfo();
+      for (let i = 0; i < raw.length; i += piece) info.push(raw.subarray(i, i + piece));
+      expect(info.frames, `pieces of ${piece}`).toBe(countFrames(raw));
+      expect(info.bytes).toBe(raw.length);
+      expect(info.tag(ch[0].length), `pieces of ${piece}`).toEqual(tagged.subarray(0, tagSize));
+    }
+    expect(addLameInfoTag(raw, ch[0].length)).toEqual(tagged);
+  });
+
+  it('WAV written in pieces is byte for byte the WAV written at once', async () => {
+    const ch = tone(1.3);
+    const whole = encodeWav(ch, SR, 24);
+    const enc = await createAudioEncoder('wav24', SR, 2);
+    for (let i = 0; i < ch[0].length; i += 10000) await enc.write(ch.map((c) => c.subarray(i, i + 10000)));
+    const blob = await enc.finish();
+    expect(blob.type).toBe('audio/wav');
+    expect(new Uint8Array(await blob.arrayBuffer())).toEqual(whole);
+  });
+
+  it.skipIf(!hasFfmpeg)('MP3 and OGG written in pieces decode to exactly the samples that went in', async () => {
+    const ch = tone(4, 392);
+    for (const fmt of ['mp3', 'ogg'] as const) {
+      const enc = await createAudioEncoder(fmt, SR, 2, { wasm: wasm(fmt) });
+      for (let i = 0; i < ch[0].length; i += 44100) await enc.write(ch.map((c) => c.subarray(i, i + 44100)));
+      const bytes = new Uint8Array(await (await enc.finish()).arrayBuffer());
+      expect(ffProbe(bytes, fmt)).toMatchObject({ sample_rate: String(SR), channels: '2' });
+      const dec = ffDecode(bytes, fmt);
+      expect(dec.length / 2, fmt).toBe(ch[0].length);
+      expect(correlation(left(dec), ch[0]), fmt).toBeGreaterThan(0.999);
+    }
   });
 });

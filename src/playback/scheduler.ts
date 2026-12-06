@@ -65,14 +65,17 @@ export class StepScheduler {
     return this.tempo;
   }
 
-  /** Begin at a whole step at an audio time. */
-  start(fromStep: number, atTime: number): void {
+  /**
+   * Begin at a whole step at an audio time. With `resume` (the default) notes already sounding at
+   * that step start too; export segments turn it off because they continue those notes themselves.
+   */
+  start(fromStep: number, atTime: number, resume = true): void {
     const s = Math.max(0, Math.floor(fromStep));
     this.nextStep = s;
     this.nextTime = atTime;
     this.anchorStep = s;
     this.anchorTime = atTime;
-    this.resumeNext = true;
+    this.resumeNext = resume;
     this.endTime = null;
     this.segments = [{ time: atTime, step: s, tempo: this.tempo }];
     this.running = true;

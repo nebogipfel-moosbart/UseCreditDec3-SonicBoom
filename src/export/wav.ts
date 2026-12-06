@@ -5,12 +5,15 @@
  */
 export type WavBits = 16 | 24;
 
-export function encodeWav(channels: Float32Array[], sampleRate: number, bits: WavBits): Uint8Array {
-  const nch = channels.length;
-  const frames = nch > 0 ? channels[0].length : 0;
+/** Largest WAV file: its size fields have 32 bits. */
+export const WAV_MAX_BYTES = 0xffffffff;
+
+/** The 44-byte header of a PCM WAV file with `frames` samples per channel. */
+export function wavHeader(frames: number, channels: number, sampleRate: number, bits: WavBits): Uint8Array {
   const bytesPer = bits / 8;
-  const dataBytes = frames * nch * bytesPer;
-  const out = new Uint8Array(44 + dataBytes);
+  const dataBytes = frames * channels * bytesPer;
+  if (dataBytes + 36 > WAV_MAX_BYTES) throw new RangeError('WAV files cannot be larger than 4 GB');
+  const out = new Uint8Array(44);
   const dv = new DataView(out.buffer);
   const ascii = (at: number, s: string) => {
     for (let i = 0; i < s.length; i++) out[at + i] = s.charCodeAt(i);
@@ -21,16 +24,24 @@ export function encodeWav(channels: Float32Array[], sampleRate: number, bits: Wa
   ascii(12, 'fmt ');
   dv.setUint32(16, 16, true);
   dv.setUint16(20, 1, true); // PCM
-  dv.setUint16(22, nch, true);
+  dv.setUint16(22, channels, true);
   dv.setUint32(24, sampleRate, true);
-  dv.setUint32(28, sampleRate * nch * bytesPer, true);
-  dv.setUint16(32, nch * bytesPer, true);
+  dv.setUint32(28, sampleRate * channels * bytesPer, true);
+  dv.setUint16(32, channels * bytesPer, true);
   dv.setUint16(34, bits, true);
   ascii(36, 'data');
   dv.setUint32(40, dataBytes, true);
+  return out;
+}
 
+/** Interleaved PCM bytes for planar samples, clipped to -1…1, with NaN as silence. */
+export function wavSamples(channels: Float32Array[], bits: WavBits): Uint8Array {
+  const nch = channels.length;
+  const frames = nch > 0 ? channels[0].length : 0;
+  const out = new Uint8Array(frames * nch * (bits / 8));
+  const dv = new DataView(out.buffer);
   const scale = bits === 16 ? 32767 : 8388607;
-  let o = 44;
+  let o = 0;
   for (let i = 0; i < frames; i++) {
     for (let c = 0; c < nch; c++) {
       let x = channels[c][i];
@@ -47,6 +58,16 @@ export function encodeWav(channels: Float32Array[], sampleRate: number, bits: Wa
       }
     }
   }
+  return out;
+}
+
+export function encodeWav(channels: Float32Array[], sampleRate: number, bits: WavBits): Uint8Array {
+  const frames = channels.length > 0 ? channels[0].length : 0;
+  const head = wavHeader(frames, channels.length, sampleRate, bits);
+  const body = wavSamples(channels, bits);
+  const out = new Uint8Array(head.length + body.length);
+  out.set(head);
+  out.set(body, head.length);
   return out;
 }
 
