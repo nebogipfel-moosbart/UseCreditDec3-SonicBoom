@@ -70,6 +70,7 @@ Numbers D20 to D29 come from the playback thread, which worked in parallel; late
 - **Decision:** `mountPlayback(element, { table })` builds the transport, switches, and roll, injects its own styles (colour tokens as CSS custom properties, light and dark), and carries its own English and German text. The app passes new tables with `setTable()` and the language with `setLanguage()`.
 - **Reason:** The engine was built in parallel with the importer and has to merge cleanly.
 - **Alternative:** move the text into the shared `src/i18n` dictionaries. Easy later; the keys are in one file (`src/playback/strings.ts`).
+- **Update (2026-12-21):** the texts now live in the shared dictionary `src/i18n/ui-strings.ts` (keys starting with `pb.`), so every interface text is in one place and checked by the same test. `src/playback/strings.ts` still gives the panel the same typed object, and the panel still injects its own styles.
 
 ## D29. How the browser tests reach the engine
 - **Decision:** Browser tests build `src/playback/index.ts` in memory with Vite's build API into one script that defines `window.Datenrolle`, and load it into a blank page. Live-playback tests start Chromium with `--autoplay-policy=no-user-gesture-required`.

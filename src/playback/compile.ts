@@ -151,11 +151,6 @@ export class CompiledRoll {
     return v > this.settings.threshold;
   }
 
-  /** Roll mode: length in steps of the slot that contains this step (0 when no hole). */
-  holeRemaining(lane: number, step: number): number {
-    return this.remain[lane]?.[step] ?? 0;
-  }
-
   private driven(param: 'velocity' | 'duration' | 'pan' | 'timbre', row: number): number {
     const d = this.drivers[param];
     if (!d) return NaN;

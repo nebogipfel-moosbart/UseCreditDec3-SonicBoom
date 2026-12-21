@@ -10,6 +10,19 @@ const dicts: Record<Lang, Record<string, string>> = {
 };
 
 let current: Lang = 'en';
+
+/** The locale used to format numbers in each interface language (decimal comma in German). */
+export function numberLocale(lang: Lang = current): string {
+  return lang === 'de' ? 'de-DE' : 'en-US';
+}
+
+/**
+ * The locale used to show dates. English uses en-CA on purpose: it writes 2024-03-04,
+ * which no reader can take for day-first or month-first.
+ */
+export function dateLocale(lang: Lang = current): string {
+  return lang === 'de' ? 'de-DE' : 'en-CA';
+}
 const listeners = new Set<(l: Lang) => void>();
 
 export function getLang(): Lang {
@@ -37,7 +50,7 @@ export function t(key: string, params?: Record<string, string | number>, lang: L
   return s.replace(/\{(\w+)\}/g, (_, name: string) => {
     const v = params[name];
     if (v === undefined) return `{${name}}`;
-    if (typeof v === 'number') return v.toLocaleString(lang === 'de' ? 'de-DE' : 'en-US');
+    if (typeof v === 'number') return v.toLocaleString(numberLocale(lang));
     const prefix = PARAM_PREFIX[name];
     if (prefix && dicts[lang][prefix + v]) return dicts[lang][prefix + v];
     return v;

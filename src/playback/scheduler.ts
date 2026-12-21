@@ -36,7 +36,7 @@ export class StepScheduler {
   /** Seconds of audio scheduled ahead of the clock. */
   lookahead = 0.15;
   private tempo: number;
-  private endStep: number;
+  private readonly endStep: number;
   private loopRange: LoopRange | null = null;
   private nextStep = 0;
   private nextTime = 0;
@@ -55,10 +55,6 @@ export class StepScheduler {
   ) {
     this.tempo = tempo;
     this.endStep = endStep;
-  }
-
-  get isRunning(): boolean {
-    return this.running;
   }
 
   get rowsPerSecond(): number {
@@ -80,10 +76,6 @@ export class StepScheduler {
 
   stop(): void {
     this.running = false;
-  }
-
-  setEndStep(endStep: number): void {
-    this.endStep = endStep;
   }
 
   /** Change the tempo from the next unscheduled step on, so the beat stays continuous. */

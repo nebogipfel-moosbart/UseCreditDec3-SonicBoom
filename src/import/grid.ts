@@ -229,12 +229,64 @@ function detectHeader(grid: Cell[][]): HeaderPlan {
   return { header: prev, header2, dataStart, titleRows: nonBlank.slice(0, titleEnd) };
 }
 
+/** What every step of buildTable needs: the grid, where it came from, the options, and the notes to add to. */
+interface Ctx {
+  grid: Cell[][];
+  src: GridSource;
+  opts: ImportOptions;
+  notes: Note[];
+  /** Source row number (1-based, as the user sees it) of a grid index. */
+  srcRow: (i: number) => number;
+}
+
 export function buildTable(src: GridSource, opts: ImportOptions, notes: Note[]): GridResult {
   const grid = src.grid;
   normalizeGrid(grid);
-  const srcRow = (i: number) => src.rowOffset + i + 1;
+  const ctx: Ctx = { grid, src, opts, notes, srcRow: (i: number) => src.rowOffset + i + 1 };
 
-  // ---- header and data start
+  const plan = planHeader(ctx);
+  fillMerges(ctx, plan);
+  const dataIdx = selectDataRows(ctx, plan);
+  const width = measureWidth(ctx, plan, dataIdx);
+  const names = columnNames(ctx, plan, width);
+  const keep = keepColumns(ctx, plan, dataIdx, names, width);
+  const decimal = chooseDecimal(ctx, dataIdx, keep);
+  const dateOrder = chooseDateOrder(ctx, dataIdx, keep, decimal);
+
+  const n = dataIdx.length;
+  const columns: TableColumn[] = [];
+  const kinds: ColumnKind[] = [];
+  keep.forEach((c, outIndex) => {
+    const { column, detectedKind } = buildColumn(ctx, dataIdx, c, names[c], outIndex, decimal, dateOrder);
+    columns.push(column);
+    kinds.push(detectedKind);
+  });
+
+  const sourceRows = new Int32Array(n);
+  for (let i = 0; i < n; i++) sourceRows[i] = ctx.srcRow(dataIdx[i]);
+  const previewText: string[][] = [];
+  for (let i = 0; i < Math.min(n, PREVIEW_ROWS); i++) {
+    const row = grid[dataIdx[i]];
+    previewText.push(keep.map((c) => cellText(row[c] ?? null)));
+  }
+
+  notes.push({ code: 'rowsRead', level: 'info', params: { rows: n, columns: columns.length } });
+
+  return {
+    table: { rowCount: n, columns },
+    sourceRows,
+    headerRow: plan.header !== null ? ctx.srcRow(plan.header) : null,
+    firstDataRow: sourceRows[0],
+    lastDataRow: sourceRows[n - 1],
+    decimal,
+    dateOrder,
+    columnKinds: kinds,
+    previewText,
+  };
+}
+
+/** Step 1: where the header and the data start, from the user's choice or by detection. */
+function planHeader({ grid, src, opts, notes, srcRow }: Ctx): HeaderPlan {
   let plan: HeaderPlan;
   if (src.fixedHeader) {
     plan = { header: null, header2: null, dataStart: 0, titleRows: [] };
@@ -259,8 +311,11 @@ export function buildTable(src: GridSource, opts: ImportOptions, notes: Note[]):
       params: { count: plan.titleRows.length, rows: formatRowList(plan.titleRows.map(srcRow)), text: clip(cellText(first ?? null)) },
     });
   }
+  return plan;
+}
 
-  // ---- fill merged cells that reach into the header or data
+/** Step 2: copy the value of each merged cell range that reaches into the header or data into all its cells. */
+function fillMerges({ grid, src, notes, srcRow }: Ctx, plan: HeaderPlan): void {
   const firstUsed = plan.header2 ?? plan.header ?? plan.dataStart;
   let mergedCells = 0;
   const mergeRanges: string[] = [];
@@ -289,8 +344,10 @@ export function buildTable(src: GridSource, opts: ImportOptions, notes: Note[]):
       params: { count: mergeRanges.length, cells: mergedCells, ranges: mergeRanges.slice(0, 4).join(', ') + (mergeRanges.length > 4 ? ', …' : '') },
     });
   }
+}
 
-  // ---- data rows: drop blank rows, then footnotes at the end
+/** Step 3: the grid indices of the data rows, without blank rows, footnotes at the end, and a final total row. */
+function selectDataRows({ grid, src, notes, srcRow }: Ctx, plan: HeaderPlan): number[] {
   const dataIdx: number[] = [];
   const blank: number[] = [];
   for (let r = plan.dataStart; r < grid.length; r++) {
@@ -308,17 +365,7 @@ export function buildTable(src: GridSource, opts: ImportOptions, notes: Note[]):
     notes.push({ code: 'blankRowsRemoved', level: 'repair', params: { count: innerBlank.length, rows: formatRowList(innerBlank.map(srcRow)) } });
   }
 
-  const headerWidth = plan.header !== null ? lastFilled(grid[plan.header]) + 1 : 0;
-  let typicalWidth = 0;
-  {
-    const counts = new Map<number, number>();
-    for (let i = 0; i < Math.min(dataIdx.length, 500); i++) {
-      const k = nonEmpty(grid[dataIdx[i]]);
-      counts.set(k, (counts.get(k) ?? 0) + 1);
-    }
-    let f = 0;
-    for (const [k, n] of counts) if (n > f) [typicalWidth, f] = [k, n];
-  }
+  const typicalWidth = mostCommonWidth(grid, dataIdx);
   const footer: number[] = [];
   if (typicalWidth >= 3 && !src.fixedHeader) {
     while (dataIdx.length > 1 && footer.length < 5) {
@@ -348,8 +395,25 @@ export function buildTable(src: GridSource, opts: ImportOptions, notes: Note[]):
     }
   }
   if (dataIdx.length === 0) throw new ImportError(plan.header !== null ? 'errHeaderOnly' : 'errNoData');
+  return dataIdx;
+}
 
-  // ---- width and ragged rows
+/** The most common number of filled cells among the first 500 data rows (0 when there are none). */
+function mostCommonWidth(grid: Cell[][], dataIdx: number[]): number {
+  const counts = new Map<number, number>();
+  for (let i = 0; i < Math.min(dataIdx.length, 500); i++) {
+    const k = nonEmpty(grid[dataIdx[i]]);
+    counts.set(k, (counts.get(k) ?? 0) + 1);
+  }
+  let width = 0;
+  let f = 0;
+  for (const [k, n] of counts) if (n > f) [width, f] = [k, n];
+  return width;
+}
+
+/** Step 4: the table width, and notes about rows longer or shorter than the header. */
+function measureWidth({ grid, src, notes }: Ctx, plan: HeaderPlan, dataIdx: number[]): number {
+  const headerWidth = plan.header !== null ? lastFilled(grid[plan.header]) + 1 : 0;
   let dataWidth = 0;
   let longRows = 0;
   let shortRows = 0;
@@ -368,10 +432,12 @@ export function buildTable(src: GridSource, opts: ImportOptions, notes: Note[]):
   if (shortRows > 0) {
     notes.push({ code: 'raggedShort', level: 'repair', params: { count: shortRows } });
   }
+  return width;
+}
 
-  // ---- column names
+/** Step 5: a name for every column position, from one or two header rows or the known names. */
+function columnNames({ grid, src, notes, srcRow }: Ctx, plan: HeaderPlan, width: number): string[] {
   const names: string[] = [];
-  const missingNames: string[] = [];
   for (let c = 0; c < width; c++) {
     let name = '';
     if (src.fixedHeader) name = src.fixedHeader[c] ?? '';
@@ -390,8 +456,11 @@ export function buildTable(src: GridSource, opts: ImportOptions, notes: Note[]):
   } else if (!src.fixedHeader) {
     notes.push({ code: 'noHeader', level: 'info' });
   }
+  return names;
+}
 
-  // ---- collect columns, dropping those with no name and no data
+/** Step 6: the columns to keep (those with a name or data). Fills in missing names and makes names unique, in place. */
+function keepColumns({ grid, opts, notes }: Ctx, plan: HeaderPlan, dataIdx: number[], names: string[], width: number): number[] {
   const keep: number[] = [];
   const dropped: string[] = [];
   for (let c = 0; c < width; c++) {
@@ -413,6 +482,7 @@ export function buildTable(src: GridSource, opts: ImportOptions, notes: Note[]):
   }
   if (keep.length === 0) throw new ImportError('errNoData');
 
+  const missingNames: string[] = [];
   for (const c of keep) {
     if (names[c] === '') {
       names[c] = `${opts.columnWord ?? 'Column'} ${columnLetter(c)}`;
@@ -437,190 +507,203 @@ export function buildTable(src: GridSource, opts: ImportOptions, notes: Note[]):
   if (renamed.length > 0) {
     notes.push({ code: 'duplicateNames', level: 'repair', params: { names: renamed.slice(0, 5).join(', ') } });
   }
+  return keep;
+}
 
-  // ---- decimal separator and date order
-  let decimal: DecimalSep;
+/** Step 7: the decimal separator, from the user's choice or a vote over up to 5,000 numeric-looking cells. */
+function chooseDecimal({ grid, src, opts, notes }: Ctx, dataIdx: number[], keep: number[]): DecimalSep {
   if (opts.decimal && opts.decimal !== 'auto') {
-    decimal = opts.decimal;
+    const decimal = opts.decimal;
     notes.push({ code: 'decimalChosen', level: 'info', params: { decimal: decimal === ',' ? 'comma' : 'point' } });
-  } else {
-    const samples: string[] = [];
-    outer: for (const r of dataIdx) {
-      for (const c of keep) {
-        const v = grid[r][c];
-        if (typeof v === 'string' && /\d/.test(v)) {
-          samples.push(v);
-          if (samples.length >= 5000) break outer;
-        }
+    return decimal;
+  }
+  const samples: string[] = [];
+  outer: for (const r of dataIdx) {
+    for (const c of keep) {
+      const v = grid[r][c];
+      if (typeof v === 'string' && /\d/.test(v)) {
+        samples.push(v);
+        if (samples.length >= 5000) break outer;
       }
     }
-    const d = detectDecimal(samples, !!src.semicolon);
-    decimal = d.decimal;
-    if (samples.length > 0) {
-      notes.push({ code: d.ambiguous ? 'decimalAmbiguous' : 'decimalDetected', level: d.ambiguous ? 'warning' : 'info', params: { decimal: decimal === ',' ? 'comma' : 'point' } });
-    }
   }
+  const d = detectDecimal(samples, !!src.semicolon);
+  if (samples.length > 0) {
+    notes.push({ code: d.ambiguous ? 'decimalAmbiguous' : 'decimalDetected', level: d.ambiguous ? 'warning' : 'info', params: { decimal: d.decimal === ',' ? 'comma' : 'point' } });
+  }
+  return d.decimal;
+}
 
-  let dateOrder: DateOrder;
-  if (opts.dateOrder && opts.dateOrder !== 'auto') {
-    dateOrder = opts.dateOrder;
-  } else {
-    let dmy = 0;
-    let mdy = 0;
-    let amb = 0;
-    let checked = 0;
-    outer2: for (const r of dataIdx) {
-      for (const c of keep) {
-        const v = grid[r][c];
-        if (typeof v === 'string' && v.length >= 6 && /[/-]/.test(v)) {
-          const e = dateOrderEvidence(v);
-          if (e === 'DMY') dmy++;
-          else if (e === 'MDY') mdy++;
-          else if (e === 'ambiguous') amb++;
-          if (++checked > 20000) break outer2;
-        }
+/** Step 8: the date order, from the user's choice or the evidence in up to 20,000 date-like cells. */
+function chooseDateOrder({ grid, opts, notes }: Ctx, dataIdx: number[], keep: number[], decimal: DecimalSep): DateOrder {
+  if (opts.dateOrder && opts.dateOrder !== 'auto') return opts.dateOrder;
+  let dmy = 0;
+  let mdy = 0;
+  let amb = 0;
+  let checked = 0;
+  outer: for (const r of dataIdx) {
+    for (const c of keep) {
+      const v = grid[r][c];
+      if (typeof v === 'string' && v.length >= 6 && /[/-]/.test(v)) {
+        const e = dateOrderEvidence(v);
+        if (e === 'DMY') dmy++;
+        else if (e === 'MDY') mdy++;
+        else if (e === 'ambiguous') amb++;
+        if (++checked > 20000) break outer;
       }
     }
-    if (dmy > mdy) dateOrder = 'DMY';
-    else if (mdy > dmy) dateOrder = 'MDY';
-    else {
-      dateOrder = decimal === ',' ? 'DMY' : opts.localeHint?.toLowerCase() === 'en-us' ? 'MDY' : 'DMY';
-      if (amb > 0) notes.push({ code: 'dateOrderAmbiguous', level: 'warning', params: { order: dateOrder } });
-    }
   }
+  if (dmy > mdy) return 'DMY';
+  if (mdy > dmy) return 'MDY';
+  const dateOrder: DateOrder = decimal === ',' ? 'DMY' : opts.localeHint?.toLowerCase() === 'en-us' ? 'MDY' : 'DMY';
+  if (amb > 0) notes.push({ code: 'dateOrderAmbiguous', level: 'warning', params: { order: dateOrder } });
+  return dateOrder;
+}
 
-  // ---- build typed columns
+/** What reading one column found: parsed values and counts of each kind of cell and repair. */
+interface ColumnScan {
+  nums: Float64Array;
+  dates: Float64Array;
+  numbers: number;
+  dateCells: number;
+  texts: number;
+  booleans: number;
+  numbersAsText: number;
+  percents: number;
+  thousands: number;
+  currency: number;
+  otherDecimal: number;
+  percentExample: string;
+  thousandsExample: string;
+}
+
+/** Read every data cell of one column as a number and as a date. */
+function scanColumn(grid: Cell[][], dataIdx: number[], c: number, decimal: DecimalSep, dateOrder: DateOrder): ColumnScan {
   const n = dataIdx.length;
-  const columns: TableColumn[] = [];
-  const kinds: ColumnKind[] = [];
-  keep.forEach((c, outIndex) => {
-    const nums = new Float64Array(n);
-    const dates = new Float64Array(n);
-    let cn = 0;
-    let cd = 0;
-    let ct = 0;
-    let cb = 0;
-    let asText = 0;
-    let pct = 0;
-    let thou = 0;
-    let cur = 0;
-    let other = 0;
-    let pctEx = '';
-    let thouEx = '';
+  const s: ColumnScan = {
+    nums: new Float64Array(n),
+    dates: new Float64Array(n),
+    numbers: 0,
+    dateCells: 0,
+    texts: 0,
+    booleans: 0,
+    numbersAsText: 0,
+    percents: 0,
+    thousands: 0,
+    currency: 0,
+    otherDecimal: 0,
+    percentExample: '',
+    thousandsExample: '',
+  };
+  for (let i = 0; i < n; i++) {
+    const v = grid[dataIdx[i]][c] ?? null;
+    s.nums[i] = NaN;
+    s.dates[i] = NaN;
+    if (v === null) continue;
+    if (typeof v === 'number') {
+      s.nums[i] = v;
+      s.numbers++;
+    } else if (typeof v === 'boolean') {
+      s.nums[i] = v ? 1 : 0;
+      s.booleans++;
+    } else if (v instanceof Date) {
+      s.dates[i] = v.getTime();
+      s.dateCells++;
+    } else {
+      const p = parseNumber(v, decimal);
+      if (p) {
+        s.nums[i] = p.value;
+        s.numbers++;
+        s.numbersAsText++;
+        if (p.percent) {
+          s.percents++;
+          s.percentExample ||= v;
+        }
+        if (p.thousands) {
+          s.thousands++;
+          s.thousandsExample ||= v;
+        }
+        if (p.currency) s.currency++;
+        if (p.otherDecimal) s.otherDecimal++;
+      } else {
+        const t = parseDate(v, dateOrder);
+        if (t !== null) {
+          s.dates[i] = t;
+          s.dateCells++;
+        } else s.texts++;
+      }
+    }
+  }
+  return s;
+}
+
+/** The kind a column's cells suggest: number or date when at least half the filled cells are one. */
+function detectKind(s: ColumnScan): ColumnKind {
+  const filled = s.numbers + s.dateCells + s.texts + s.booleans;
+  if (filled === 0) return 'empty';
+  if (s.numbers + s.booleans >= filled * 0.5 && s.numbers + s.booleans >= s.dateCells) return 'number';
+  if (s.dateCells >= filled * 0.5) return 'date';
+  return 'text';
+}
+
+/** Step 9: one typed column, with notes about what was converted and which cells become rests. */
+function buildColumn(
+  { grid, src, opts, notes, srcRow }: Ctx,
+  dataIdx: number[],
+  c: number,
+  name: string,
+  outIndex: number,
+  decimal: DecimalSep,
+  dateOrder: DateOrder,
+): { column: TableColumn; detectedKind: ColumnKind } {
+  const n = dataIdx.length;
+  const s = scanColumn(grid, dataIdx, c, decimal, dateOrder);
+  const detectedKind = detectKind(s);
+  const forced = opts.columnKinds?.[outIndex];
+  const kind: ColumnKind = forced && forced !== 'auto' ? forced : detectedKind;
+
+  let values: Float64Array;
+  let labels: string[] | undefined;
+  if (kind === 'number') values = s.nums;
+  else if (kind === 'date') values = s.dates;
+  else {
+    values = new Float64Array(n).fill(NaN);
+    if (kind === 'text') {
+      labels = new Array(n);
+      for (let i = 0; i < n; i++) labels[i] = cellText(grid[dataIdx[i]][c] ?? null);
+    }
+  }
+  const { min, max } = finiteRange(values);
+  const column: TableColumn = { name, kind, values, labels, min, max };
+
+  if (forced && forced !== 'auto' && forced !== detectedKind) {
+    notes.push({ code: 'kindOverridden', level: 'info', params: { column: name, kind: forced } });
+  }
+  if (kind === 'number') {
+    if (src.typed && s.numbersAsText > 0) notes.push({ code: 'numbersAsText', level: 'repair', params: { column: name, count: s.numbersAsText } });
+    if (s.percents > 0) notes.push({ code: 'percentConverted', level: 'repair', params: { column: name, count: s.percents, example: clip(s.percentExample, 16) } });
+    if (s.thousands > 0) notes.push({ code: 'thousandsRemoved', level: 'repair', params: { column: name, count: s.thousands, example: clip(s.thousandsExample, 16) } });
+    if (s.currency > 0) notes.push({ code: 'currencyRemoved', level: 'repair', params: { column: name, count: s.currency } });
+    if (s.otherDecimal > 0) notes.push({ code: 'otherDecimal', level: 'repair', params: { column: name, count: s.otherDecimal } });
+    if (s.booleans > 0) notes.push({ code: 'booleansConverted', level: 'repair', params: { column: name, count: s.booleans } });
+  }
+  if (kind === 'number' || kind === 'date') {
+    // Cells that do not fit the column's kind become rests. List a few so the user can check them.
+    let rests = 0;
+    const examples: string[] = [];
     for (let i = 0; i < n; i++) {
       const v = grid[dataIdx[i]][c] ?? null;
-      nums[i] = NaN;
-      dates[i] = NaN;
-      if (v === null) continue;
-      if (typeof v === 'number') {
-        nums[i] = v;
-        cn++;
-      } else if (typeof v === 'boolean') {
-        nums[i] = v ? 1 : 0;
-        cb++;
-      } else if (v instanceof Date) {
-        dates[i] = v.getTime();
-        cd++;
-      } else {
-        const p = parseNumber(v, decimal);
-        if (p) {
-          nums[i] = p.value;
-          cn++;
-          asText++;
-          if (p.percent) {
-            pct++;
-            pctEx ||= v;
-          }
-          if (p.thousands) {
-            thou++;
-            thouEx ||= v;
-          }
-          if (p.currency) cur++;
-          if (p.otherDecimal) other++;
-        } else {
-          const t = parseDate(v, dateOrder);
-          if (t !== null) {
-            dates[i] = t;
-            cd++;
-          } else ct++;
-        }
+      if (v !== null && !(values[i] === values[i])) {
+        rests++;
+        if (examples.length < MAX_EXAMPLES) examples.push(`"${clip(cellText(v), 16)}" (${srcRow(dataIdx[i])})`);
       }
     }
-    const filled = cn + cd + ct + cb;
-    let detectedKind: ColumnKind;
-    if (filled === 0) detectedKind = 'empty';
-    else if (cn + cb >= filled * 0.5 && cn + cb >= cd) detectedKind = 'number';
-    else if (cd >= filled * 0.5) detectedKind = 'date';
-    else detectedKind = 'text';
-    kinds.push(detectedKind);
-    const forced = opts.columnKinds?.[outIndex];
-    const kind: ColumnKind = forced && forced !== 'auto' ? forced : detectedKind;
-    const name = names[c];
-
-    let values: Float64Array;
-    let labels: string[] | undefined;
-    if (kind === 'number') values = nums;
-    else if (kind === 'date') values = dates;
-    else {
-      values = new Float64Array(n).fill(NaN);
-      if (kind === 'text') {
-        labels = new Array(n);
-        for (let i = 0; i < n; i++) labels[i] = cellText(grid[dataIdx[i]][c] ?? null);
-      }
-    }
-    const { min, max } = finiteRange(values);
-    columns.push({ name, kind, values, labels, min, max });
-
-    if (forced && forced !== 'auto' && forced !== detectedKind) {
-      notes.push({ code: 'kindOverridden', level: 'info', params: { column: name, kind: forced } });
-    }
-    if (kind === 'number') {
-      if (src.typed && asText > 0) notes.push({ code: 'numbersAsText', level: 'repair', params: { column: name, count: asText } });
-      if (pct > 0) notes.push({ code: 'percentConverted', level: 'repair', params: { column: name, count: pct, example: clip(pctEx, 16) } });
-      if (thou > 0) notes.push({ code: 'thousandsRemoved', level: 'repair', params: { column: name, count: thou, example: clip(thouEx, 16) } });
-      if (cur > 0) notes.push({ code: 'currencyRemoved', level: 'repair', params: { column: name, count: cur } });
-      if (other > 0) notes.push({ code: 'otherDecimal', level: 'repair', params: { column: name, count: other } });
-      if (cb > 0) notes.push({ code: 'booleansConverted', level: 'repair', params: { column: name, count: cb } });
-    }
-    if (kind === 'number' || kind === 'date') {
-      // Cells that do not fit the column's kind become rests. List a few so the user can check them.
-      let rests = 0;
-      const examples: string[] = [];
-      for (let i = 0; i < n; i++) {
-        const v = grid[dataIdx[i]][c] ?? null;
-        if (v !== null && !(values[i] === values[i])) {
-          rests++;
-          if (examples.length < MAX_EXAMPLES) examples.push(`"${clip(cellText(v), 16)}" (${srcRow(dataIdx[i])})`);
-        }
-      }
-      if (rests > 0) notes.push({ code: 'cellsAsRests', level: 'warning', params: { column: name, count: rests, examples: examples.join(', ') } });
-    }
-    if (kind === 'date') notes.push({ code: 'dateColumn', level: 'info', params: { column: name } });
-    if (kind === 'text') notes.push({ code: 'textColumn', level: 'info', params: { column: name } });
-    if (kind === 'empty') notes.push({ code: 'emptyColumn', level: 'info', params: { column: name } });
-  });
-
-  const sourceRows = new Int32Array(n);
-  for (let i = 0; i < n; i++) sourceRows[i] = srcRow(dataIdx[i]);
-  const previewText: string[][] = [];
-  for (let i = 0; i < Math.min(n, PREVIEW_ROWS); i++) {
-    const row = grid[dataIdx[i]];
-    previewText.push(keep.map((c) => cellText(row[c] ?? null)));
+    if (rests > 0) notes.push({ code: 'cellsAsRests', level: 'warning', params: { column: name, count: rests, examples: examples.join(', ') } });
   }
-
-  notes.push({ code: 'rowsRead', level: 'info', params: { rows: n, columns: columns.length } });
-
-  return {
-    table: { rowCount: n, columns },
-    sourceRows,
-    headerRow: plan.header !== null ? srcRow(plan.header) : null,
-    firstDataRow: sourceRows[0],
-    lastDataRow: sourceRows[n - 1],
-    decimal,
-    dateOrder,
-    columnKinds: kinds,
-    previewText,
-  };
+  if (kind === 'date') notes.push({ code: 'dateColumn', level: 'info', params: { column: name } });
+  if (kind === 'text') notes.push({ code: 'textColumn', level: 'info', params: { column: name } });
+  if (kind === 'empty') notes.push({ code: 'emptyColumn', level: 'info', params: { column: name } });
+  return { column, detectedKind };
 }
 
 function lastFilled(row: Cell[] | undefined): number {

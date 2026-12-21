@@ -1,6 +1,6 @@
 /** Step 4: save the piece as an audio file, with its length shown before saving and progress while it works. */
 import { h, announce } from './dom';
-import { t, getLang } from '../i18n';
+import { t, numberLocale } from '../i18n';
 import type { DataTable } from '../model/table';
 import type { PlaybackSettings } from '../model/settings';
 import { compileRoll } from '../playback/compile';
@@ -22,7 +22,7 @@ export interface ExportPanel {
 }
 
 function decimal(v: number, digits = 1): string {
-  return new Intl.NumberFormat(getLang() === 'de' ? 'de-DE' : 'en-US', { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(v);
+  return new Intl.NumberFormat(numberLocale(), { minimumFractionDigits: digits, maximumFractionDigits: digits }).format(v);
 }
 
 export function formatDuration(seconds: number): string {

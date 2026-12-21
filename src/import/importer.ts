@@ -61,7 +61,7 @@ export function importText(text: string, opts: ImportOptions = {}): ImportResult
 
 function importBytesInner(bytes: Uint8Array, fileName: string, opts: ImportOptions): ImportResult {
   if (bytes.length === 0) throw new ImportError('errEmptyFile');
-  if (bytes.length > MAX_FILE_BYTES) throw new ImportError('errTooLarge', { mb: Math.round(bytes.length / 1048576) });
+  if (bytes.length > MAX_FILE_BYTES) throw new ImportError('errTooLarge');
   const ext = extension(fileName);
   const notes: Note[] = [];
 
@@ -160,6 +160,6 @@ function finish(
 function toImportError(e: unknown): ImportError {
   if (e instanceof ImportError) return e;
   const msg = e instanceof Error ? e.message : String(e);
-  if (e instanceof RangeError && /memory|allocation|Invalid array length/i.test(msg)) return new ImportError('errTooLarge', { mb: 0 }, msg);
+  if (e instanceof RangeError && /memory|allocation|Invalid array length/i.test(msg)) return new ImportError('errTooLarge', {}, msg);
   return new ImportError('errUnexpected', { detail: msg.slice(0, 200) }, msg);
 }
