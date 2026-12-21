@@ -13,6 +13,8 @@ import { ensureInstrument, instrumentInfo, listInstruments, type InstrumentInfo 
 import { DRUM_KIT_ID } from '../playback/kit';
 import { InstrumentLoadError, loadSampleFolder, loadSoundFont, type FolderFile } from '../instruments/loaders';
 import { getLang } from '../i18n';
+import { saveFile } from '../platform/save-file';
+import { showSaveProblem } from './save-message';
 
 export interface SoundPanelHost {
   getSettings(): PlaybackSettings;
@@ -356,7 +358,7 @@ export function createSoundPanel(host: SoundPanelHost): SoundPanel {
       h(
         'div',
         { class: 'button-row' },
-        h('button', { type: 'button', onclick: () => saveSettings(host.getSettings()) }, t('saveSettings')),
+        h('button', { type: 'button', onclick: () => void saveSettings(host.getSettings(), message) }, t('saveSettings')),
         h('button', { type: 'button', onclick: () => loadInput.click() }, t('loadSettings')),
         h(
           'button',
@@ -420,14 +422,12 @@ function commonInstrument(s: PlaybackSettings): string {
   return used.every((c) => c.instrument === first) ? first : '*';
 }
 
-export function saveSettings(s: PlaybackSettings): void {
+/** Saves the settings as JSON; inside Claude a failed save is explained in `message`. */
+export async function saveSettings(s: PlaybackSettings, message?: HTMLElement): Promise<void> {
   const blob = new Blob([JSON.stringify(s, null, 2)], { type: 'application/json' });
-  const url = URL.createObjectURL(blob);
-  const a = h('a', { href: url, download: 'datenrolle-settings.json' });
-  document.body.append(a);
-  a.click();
-  a.remove();
-  setTimeout(() => URL.revokeObjectURL(url), 1000);
+  const saved = await saveFile(blob, 'datenrolle-settings.json');
+  if (saved.via === 'claude-failed' && message) showSaveProblem(message, saved);
+  else if (saved.via === 'claude' && message) message.textContent = t('settingsSaved');
 }
 
 /** Used by tests and the id generator to keep ids stable. */

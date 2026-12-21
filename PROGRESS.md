@@ -40,6 +40,10 @@ More than 45 minutes remained at the start, so all milestones are in scope, in o
 
 The owner asked for more instruments and for hosting. `npm run build`, `npm test` (122 passed), and `npm run test:browser` (52 passed) succeed with the seven new instruments.
 
+## Datenrolle inside Claude (2026-12-21)
+
+At the owner's request the single file runs as a private artifact in Claude. Checked in a copy of Claude's artifact viewer: file picker, drag and drop, paste, the examples, and playback with the synthesiser work unchanged. Without the fix, the recorded instruments, MP3 and OGG export, and every save failed (D41, D42). With the fix on branch `claude/project-thread-cq0svq`, all instruments load, MP3 and settings files are offered through Claude's own save dialog, and WAV, OGG, and MIDI explain that they need the web version. Offline use is not possible inside Claude. `npm test` (129 passed) and `npm run test:browser` (57 passed, three of them new for the artifact case) succeed.
+
 ## Next
 
 - Nothing required is open. Ideas and questions for the owner are in `summaries/build-datenrolle-import-and-full-tool.md`.
