@@ -4,7 +4,7 @@ Branch: `claude/project-thread-cq0svq`, based on `main` at 093bc62. Thread start
 
 ## Kurzfassung (Deutsch)
 
-Datenrolle läuft jetzt als privates Artifact in Claude: <https://claude.ai/artifact/Ab9AxfgZeyFLDT6uR3j3yo> (nur für die Eigentümerin oder den Eigentümer sichtbar). Mit dem Stand von `main` gingen dort Import, Einfügen, Ziehen und Abspielen mit dem Synthesizer, aber die aufgenommenen Instrumente fehlten, MP3 und OGG ließen sich nicht kodieren, und Speichern meldete „gespeichert“, ohne etwas zu speichern. Eine kleine Korrektur (PR #2) behebt das: Alle Instrumente laden, MP3-Dateien und Einstellungen speichert Claude nach einer eigenen Rückfrage, und für WAV, OGG und MIDI nennt die Seite die Webadresse. Das Artifact zeigt bereits diese korrigierte Fassung. Offline geht ein Artifact nicht; dafür bleiben die Webadresse und `datenrolle.html`.
+Datenrolle läuft jetzt als privates Artifact „Datenrolle“ in Claude (nur für die Eigentümerin oder den Eigentümer sichtbar; der Link steht in der Kopie dieser Datei im Projektordner). Mit dem Stand von `main` gingen dort Import, Einfügen, Ziehen und Abspielen mit dem Synthesizer, aber die aufgenommenen Instrumente fehlten, MP3 und OGG ließen sich nicht kodieren, und Speichern meldete „gespeichert“, ohne etwas zu speichern. Eine kleine Korrektur (PR #2) behebt das: Alle Instrumente laden, MP3-Dateien und Einstellungen speichert Claude nach einer eigenen Rückfrage, und für WAV, OGG und MIDI nennt die Seite die Webadresse. Das Artifact zeigt bereits diese korrigierte Fassung. Offline geht ein Artifact nicht; dafür bleiben die Webadresse und `datenrolle.html`.
 
 ## What I built
 
