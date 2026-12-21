@@ -30,6 +30,13 @@ Datenrolle turns a spreadsheet into music. It reads the rows one after another, 
 
 Tested by the automated tests in Chromium (the engine of Chrome and Edge). Firefox and Safari use the same web standards but were not tested here.
 
+### Inside Claude
+
+`datenrolle.html` also runs as an artifact (a page that Claude shows in its own window, also in the Claude apps for phones). There, data loads by file picker, drag and drop, or paste, and all instruments play as usual. Two things differ, because Claude keeps artifacts in a closed frame:
+
+- **Saving.** Claude asks before each file is saved and accepts only MP3 files and settings files. For WAV, OGG Vorbis, or MIDI, open the web address above. Some Claude apps cannot save files at all; the page then says so and links to the web address.
+- **Offline.** An artifact needs Claude, so it does not work offline. The web address and `datenrolle.html` do.
+
 ---
 
 ## Deutsch
@@ -61,6 +68,13 @@ Datenrolle macht aus einer Tabelle Musik. Sie liest die Zeilen nacheinander, wie
 | `dist/index.html` | Doppelklick funktioniert **nicht** | Browser blockieren die separaten Skriptdateien einer Seite, die von der Festplatte geöffnet wird. Die Seite sagt das und verweist auf `datenrolle.html`. |
 
 Die automatischen Tests laufen in Chromium (der Grundlage von Chrome und Edge). Firefox und Safari nutzen dieselben Webstandards, wurden hier aber nicht getestet.
+
+### In Claude
+
+`datenrolle.html` läuft auch als Artifact (eine Seite, die Claude in einem eigenen Fenster zeigt, auch in den Claude-Apps für Smartphones). Dort laden Sie Daten per Dateiauswahl, Ziehen und Ablegen oder Einfügen, und alle Instrumente spielen wie gewohnt. Zwei Dinge sind anders, weil Claude Artifacts in einem abgeschlossenen Rahmen ausführt:
+
+- **Speichern.** Claude fragt vor jeder Datei nach und nimmt nur MP3-Dateien und Einstellungsdateien an. Für WAV, OGG Vorbis oder MIDI öffnen Sie die Webadresse oben. Manche Claude-Apps können gar keine Dateien speichern; die Seite sagt das dann und verlinkt die Webadresse.
+- **Offline.** Ein Artifact braucht Claude und funktioniert deshalb nicht offline. Die Webadresse und `datenrolle.html` schon.
 
 ---
 

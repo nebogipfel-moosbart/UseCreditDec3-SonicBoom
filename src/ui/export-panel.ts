@@ -6,6 +6,8 @@ import type { PlaybackSettings } from '../model/settings';
 import { compileRoll } from '../playback/compile';
 import { EXPORT_FORMATS, EncoderLoadError, formatInfo, type ExportFormat } from '../export/encode';
 import { exportAudio, exportPlan, ExportError, MAX_EXPORT_MINUTES, type ExportPlan } from '../export/export';
+import { canSaveType, saveFile } from '../platform/save-file';
+import { showSaveProblem } from './save-message';
 
 export interface ExportPanelHost {
   getTable(): DataTable | null;
@@ -117,10 +119,15 @@ export function createExportPanel(host: ExportPanelHost): ExportPanel {
   async function save(): Promise<void> {
     const table = host.getTable();
     if (busy || !table) return;
-    busy = true;
-    button.disabled = true;
     const info = formatInfo(format);
     const name = exportFileName(host.getFileName(), info.ext);
+    if (!canSaveType(info.ext)) {
+      // Inside Claude only some file types can be saved: say so before the work, not after it.
+      showSaveProblem(status, { via: 'claude-failed', reason: 'type' });
+      return;
+    }
+    busy = true;
+    button.disabled = true;
     progressRow.hidden = false;
     status.textContent = t('exportStarted', { name });
     // Rendering is most of the work for WAV; encoding takes about as long for MP3 and OGG.
@@ -132,15 +139,14 @@ export function createExportPanel(host: ExportPanelHost): ExportPanel {
           phase === 'render' ? setProgress(t('exportRendering'), f * split) : setProgress(t('exportEncoding', { format: info.name }), split + f * (1 - split)),
       });
       setProgress(t('exportEncoding', { format: info.name }), 1);
-      const url = URL.createObjectURL(new Blob([result.bytes as Uint8Array<ArrayBuffer>], { type: result.mime }));
-      const a = h('a', { href: url, download: name, hidden: true });
-      document.body.append(a);
-      a.click();
-      a.remove();
-      setTimeout(() => URL.revokeObjectURL(url), 60_000);
-      const msg = t('exportDone', { name, size: formatSize(result.bytes.length) });
-      status.textContent = msg;
-      announce(msg);
+      const saved = await saveFile(new Blob([result.bytes as Uint8Array<ArrayBuffer>], { type: result.mime }), name);
+      if (saved.via === 'claude-failed') {
+        showSaveProblem(status, saved);
+      } else {
+        const msg = t(saved.via === 'claude' ? 'exportDoneClaude' : 'exportDone', { name, size: formatSize(result.bytes.length) });
+        status.textContent = msg;
+        announce(msg);
+      }
     } catch (e) {
       const msg =
         e instanceof ExportError

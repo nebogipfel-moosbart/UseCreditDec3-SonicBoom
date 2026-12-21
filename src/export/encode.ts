@@ -9,6 +9,7 @@ import mp3WasmUrl from 'wasm-media-encoders/wasm/mp3?url';
 import oggWasmUrl from 'wasm-media-encoders/wasm/ogg?url';
 import { encodeWav } from './wav';
 import { addLameInfoTag } from './mp3-tag';
+import { fetchUrl } from '../platform/data-url';
 
 export type AudioFormat = 'mp3' | 'ogg' | 'wav16' | 'wav24';
 /** Audio formats, plus MIDI, which holds the notes rather than the sound. */
@@ -69,7 +70,8 @@ async function wasmFor(kind: Lossy, given?: ArrayBuffer | Uint8Array): Promise<W
   const cached = modules.get(kind);
   if (cached) return cached;
   // Fetch the bytes ourselves: streaming compilation would fail on servers that send the wrong file type.
-  const res = await fetch(kind === 'mp3' ? mp3WasmUrl : oggWasmUrl);
+  // The single-file build inlines the encoders as data: URLs, which fetchUrl decodes without a fetch.
+  const res = await fetchUrl(kind === 'mp3' ? mp3WasmUrl : oggWasmUrl);
   if (!res.ok) throw new Error(String(res.status));
   return res.arrayBuffer();
 }

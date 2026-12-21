@@ -194,3 +194,13 @@ Numbers D20 to D29 come from the playback thread, which worked in parallel; late
 - **Reason:** On 2026-12-03 the owner opened the site right after the new instruments were published and saw the old instrument list. A beginner should never need to know that a second reload is required.
 - **Alternative:** network first, cache only when offline. Always current, but every visit waits for the network, and a slow connection makes the app feel broken.
 
+## D41. Bundled files are decoded in the page, not fetched
+- **Decision:** The single file `datenrolle.html` keeps its sound sets and its MP3 and OGG encoders as data: URLs. Datenrolle now decodes these itself (`src/platform/data-url.ts`) instead of passing them to `fetch`. Other addresses still go to `fetch`.
+- **Reason:** On 2026-12-21 the owner asked to use Datenrolle as an artifact inside Claude. Claude's artifact frame allows `fetch` only for the artifact's own files and blob: URLs, so the six recorded instruments vanished from the list and MP3 and OGG export failed ("encoder could not be loaded"). Decoding in the page works everywhere and costs nothing measurable.
+- **Alternative:** turn each data: URL into a blob: URL first. Also allowed, but one more step and one more object to release.
+
+## D42. Inside Claude, files are saved through Claude
+- **Decision:** When the page finds `window.claude.use` (Claude's artifact runtime), it saves through Claude's "downloads" capability instead of a download link (`src/platform/save-file.ts`). Claude shows its own confirmation. Claude accepts MP3 and JSON but not WAV, OGG, or MIDI, so for those Datenrolle says so before rendering, and links to the GitHub Pages address. A cancelled save, a busy prompt, or a Claude app that cannot save files each get their own plain message. The success message drops "Your browser put it in your downloads folder", which is not true in the Claude apps. In a normal browser nothing changes.
+- **Reason:** the artifact frame ignores download links. Before this change Datenrolle reported "Saved … Your browser put it in your downloads folder" while nothing was saved.
+- **Alternative:** pack WAV, OGG, and MIDI files into a ZIP archive, which Claude accepts. Rejected for now: a beginner on a phone would have to unpack it, and MP3 is the default format anyway.
+
