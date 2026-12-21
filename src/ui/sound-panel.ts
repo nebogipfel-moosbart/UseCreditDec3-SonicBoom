@@ -184,10 +184,41 @@ export function createSoundPanel(host: SoundPanelHost): SoundPanel {
   function render(): void {
     const s = host.getSettings();
     const table = host.getTable();
-    const notes: [number, string][] = [];
-    for (let n = 24; n <= 108; n++) notes.push([n, noteName(n)]);
+    const instruments: [string, string][] = [['', t('builtInSynth')], ...listInstruments().map((i): [string, string] => [i.id, instrumentLabel(i)])];
 
-    const presetButtons = PRESETS.map((p) =>
+    root.replaceChildren(
+      h('h2', { id: 'sound-heading' }, t('soundHeading')),
+      h('h3', {}, t('presets')),
+      h('div', { class: 'preset-row', role: 'group', 'aria-label': t('presets') }, renderPresets()),
+      h('h3', {}, t('musicHeading')),
+      renderBasics(s),
+      h('h3', {}, t('instrumentsHeading')),
+      table && instruments.length > 1 ? renderInstrumentForAll(s, instruments) : '',
+      table && s.columns.some((c) => c.role === 'pitch' && c.instrument === DRUM_KIT_ID)
+        ? h('p', { class: 'hint drum-hint' }, t(s.mode === 'roll' ? 'drumHintRoll' : 'drumHintVoice'))
+        : '',
+      h(
+        'div',
+        { class: 'button-row' },
+        h('button', { type: 'button', onclick: () => sf2Input.click() }, t('loadSoundFont')),
+        h('button', { type: 'button', onclick: () => folderInput.click() }, t('loadFolder')),
+        sf2Input,
+        folderInput,
+      ),
+      instStatus,
+      renderLicences(),
+      h('h3', {}, t('columnsHeading')),
+      renderColumnsTable(s, table, instruments),
+      renderMoreOptions(s),
+      h('h3', {}, t('settingsFile')),
+      renderSettingsButtons(),
+      message,
+    );
+  }
+
+  /** The ready-made sounds, one button each. */
+  function renderPresets(): HTMLElement[] {
+    return PRESETS.map((p) =>
       h(
         'button',
         {
@@ -203,8 +234,13 @@ export function createSoundPanel(host: SoundPanelHost): SoundPanel {
         h('span', { class: 'preset-desc', id: `preset-${p.id}-desc` }, t('preset.' + p.id + '.desc')),
       ),
     );
+  }
 
-    const basics = h(
+  /** Scale, key, lowest and highest note, and volume. */
+  function renderBasics(s: PlaybackSettings): HTMLElement {
+    const notes: [number, string][] = [];
+    for (let n = 24; n <= 108; n++) notes.push([n, noteName(n)]);
+    return h(
       'div',
       { class: 'settings-grid' },
       select<ScaleName>('scale-select', t('scale'), SCALES.map((k) => [k, t('scale.' + k)]), s.scale, (v) => update((x) => ({ ...x, scale: v }), 'scale-select'), t('scaleHint')),
@@ -213,8 +249,28 @@ export function createSoundPanel(host: SoundPanelHost): SoundPanel {
       select<number>('high-select', t('highNote'), notes, s.highNote, (v) => update((x) => ({ ...x, highNote: Math.max(v, x.lowNote + 1) }), 'high-select')),
       slider('volume-slider', t('volume'), 0, 1, 0.05, s.volume, (v) => `${Math.round(v * 100)} %`, (v) => update((x) => ({ ...x, volume: v }), 'volume-slider')),
     );
+  }
 
-    const instruments: [string, string][] = [['', t('builtInSynth')], ...listInstruments().map((i): [string, string] => [i.id, instrumentLabel(i)])];
+  /** One instrument choice that sets every column at once. */
+  function renderInstrumentForAll(s: PlaybackSettings, instruments: [string, string][]): HTMLElement {
+    return h(
+      'div',
+      { class: 'settings-grid' },
+      select<string>(
+        'all-inst-select',
+        t('instrumentAll'),
+        [['*', t('instrumentMixed')], ...instruments],
+        commonInstrument(s),
+        (v) => {
+          if (v !== '*') void useInstrument(v, (x) => ({ ...x, columns: x.columns.map((c) => ({ ...c, instrument: v })) }), 'all-inst-select');
+        },
+        t('instrumentAllHint'),
+      ),
+    );
+  }
+
+  /** The table with one row per column: role, mute and solo, instrument. */
+  function renderColumnsTable(s: PlaybackSettings, table: DataTable | null, instruments: [string, string][]): HTMLElement {
     const columnRows = (table?.columns ?? []).map((col, i) => {
       const cs = s.columns.find((c) => c.name === col.name);
       if (!cs) return null;
@@ -264,7 +320,7 @@ export function createSoundPanel(host: SoundPanelHost): SoundPanel {
       );
     });
 
-    const columnsTable = table
+    return table
       ? h(
           'div',
           { class: 'table-scroll columns-table' },
@@ -281,8 +337,11 @@ export function createSoundPanel(host: SoundPanelHost): SoundPanel {
           ),
         )
       : h('p', { class: 'hint' }, t('noTableYet'));
+  }
 
-    const more = h(
+  /** The settings under "More options". */
+  function renderMoreOptions(s: PlaybackSettings): HTMLElement {
+    return h(
       'details',
       {
         class: 'more-options',
@@ -314,67 +373,28 @@ export function createSoundPanel(host: SoundPanelHost): SoundPanel {
         slider('bright-slider', t('brightness'), 0, 1, 0.05, s.params.timbre.fixed, (v) => `${Math.round(v * 100)} %`, (v) => update((x) => ({ ...x, params: { ...x.params, timbre: { ...x.params.timbre, fixed: v } } }), 'bright-slider')),
       ),
     );
+  }
 
-    root.replaceChildren(
-      h('h2', { id: 'sound-heading' }, t('soundHeading')),
-      h('h3', {}, t('presets')),
-      h('div', { class: 'preset-row', role: 'group', 'aria-label': t('presets') }, presetButtons),
-      h('h3', {}, t('musicHeading')),
-      basics,
-      h('h3', {}, t('instrumentsHeading')),
-      table && instruments.length > 1
-        ? h(
-            'div',
-            { class: 'settings-grid' },
-            select<string>(
-              'all-inst-select',
-              t('instrumentAll'),
-              [['*', t('instrumentMixed')], ...instruments],
-              commonInstrument(s),
-              (v) => {
-                if (v !== '*') void useInstrument(v, (x) => ({ ...x, columns: x.columns.map((c) => ({ ...c, instrument: v })) }), 'all-inst-select');
-              },
-              t('instrumentAllHint'),
-            ),
-          )
-        : '',
-      table && s.columns.some((c) => c.role === 'pitch' && c.instrument === DRUM_KIT_ID)
-        ? h('p', { class: 'hint drum-hint' }, t(s.mode === 'roll' ? 'drumHintRoll' : 'drumHintVoice'))
-        : '',
+  /** Save, load, and reset the settings. */
+  function renderSettingsButtons(): HTMLElement {
+    return h(
+      'div',
+      { class: 'button-row' },
+      h('button', { type: 'button', onclick: () => void saveSettings(host.getSettings(), message) }, t('saveSettings')),
+      h('button', { type: 'button', onclick: () => loadInput.click() }, t('loadSettings')),
       h(
-        'div',
-        { class: 'button-row' },
-        h('button', { type: 'button', onclick: () => sf2Input.click() }, t('loadSoundFont')),
-        h('button', { type: 'button', onclick: () => folderInput.click() }, t('loadFolder')),
-        sf2Input,
-        folderInput,
-      ),
-      instStatus,
-      renderLicences(),
-      h('h3', {}, t('columnsHeading')),
-      columnsTable,
-      more,
-      h('h3', {}, t('settingsFile')),
-      h(
-        'div',
-        { class: 'button-row' },
-        h('button', { type: 'button', onclick: () => void saveSettings(host.getSettings(), message) }, t('saveSettings')),
-        h('button', { type: 'button', onclick: () => loadInput.click() }, t('loadSettings')),
-        h(
-          'button',
-          {
-            type: 'button',
-            onclick: () => {
-              const d = defaultSettings();
-              update((x) => ({ ...d, columns: x.columns.map((c) => ({ ...c, mute: false, solo: false, instrument: '' })) }));
-              announce(t('settingsReset'));
-            },
+        'button',
+        {
+          type: 'button',
+          onclick: () => {
+            const d = defaultSettings();
+            update((x) => ({ ...d, columns: x.columns.map((c) => ({ ...c, mute: false, solo: false, instrument: '' })) }));
+            announce(t('settingsReset'));
           },
-          t('resetSettings'),
-        ),
-        loadInput,
+        },
+        t('resetSettings'),
       ),
-      message,
+      loadInput,
     );
   }
 

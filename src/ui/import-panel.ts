@@ -3,7 +3,7 @@
  * the list of repairs, and a preview table.
  */
 import { h, selectField, announce } from './dom';
-import { t, getLang, onLangChange } from '../i18n';
+import { t, dateLocale, numberLocale, onLangChange } from '../i18n';
 import { ImportClient } from '../import/client';
 import type { ImportOptions, ImportResult, Note } from '../import/types';
 import { ImportError } from '../import/types';
@@ -178,6 +178,23 @@ export function createImportPanel(onResult: (r: ImportResult, fresh: boolean) =>
       t('summaryLine', { rows: r.table.rowCount, columns: r.table.columns.length, repairs: repairs.length }),
     );
 
+    const settings = renderDetectedSettings(d);
+
+    details.replaceChildren(
+      summary,
+      h(
+        'details',
+        { class: 'import-more', open: repairs.some((n) => n.level === 'warning') },
+        h('summary', {}, t('checkImport')),
+        h('div', { class: 'settings-grid', role: 'group', 'aria-label': t('detectedSettings') }, h('h3', {}, t('detectedSettings')), ...settings),
+        renderNotes(r.notes),
+        renderPreview(r),
+      ),
+    );
+  }
+
+  /** One choice per detected setting (sheet, encoding, separators, date order, header row), each starting at "Automatic". */
+  function renderDetectedSettings(d: ImportResult['detected']): HTMLElement[] {
     const settings: HTMLElement[] = [];
     if (d.sheets && d.sheets.length > 1) {
       settings.push(
@@ -256,18 +273,7 @@ export function createImportPanel(onResult: (r: ImportResult, fresh: boolean) =>
         change({ headerRow: v === 'auto' || v === 'none' ? v : Number(v), columnKinds: {} }),
       ).wrap,
     );
-
-    details.replaceChildren(
-      summary,
-      h(
-        'details',
-        { class: 'import-more', open: repairs.some((n) => n.level === 'warning') },
-        h('summary', {}, t('checkImport')),
-        h('div', { class: 'settings-grid', role: 'group', 'aria-label': t('detectedSettings') }, h('h3', {}, t('detectedSettings')), ...settings),
-        renderNotes(r.notes),
-        renderPreview(r),
-      ),
-    );
+    return settings;
   }
 
   function renderNotes(notes: Note[]): HTMLElement {
@@ -288,8 +294,7 @@ export function createImportPanel(onResult: (r: ImportResult, fresh: boolean) =>
   }
 
   function renderPreview(r: ImportResult): HTMLElement {
-    const lang = getLang() === 'de' ? 'de-DE' : 'en-CA';
-    const nf = new Intl.NumberFormat(lang, { maximumFractionDigits: 6 });
+    const nf = new Intl.NumberFormat(numberLocale(), { maximumFractionDigits: 6 });
     const cols = r.table.columns;
     const shown = Math.min(PREVIEW_SHOW, r.table.rowCount);
     const kindOptions: ColumnKind[] = ['number', 'date', 'text'];
@@ -329,7 +334,7 @@ export function createImportPanel(onResult: (r: ImportResult, fresh: boolean) =>
             const v = c.values[i];
             const raw = r.previewText[i]?.[ci] ?? '';
             if (c.kind === 'number' && v === v) return h('td', { class: 'num' }, nf.format(v));
-            if (c.kind === 'date' && v === v) return h('td', { class: 'num' }, formatDate(v, lang));
+            if (c.kind === 'date' && v === v) return h('td', { class: 'num' }, formatDate(v, dateLocale()));
             if (c.kind === 'text') return h('td', {}, raw);
             if (raw === '') return h('td', { class: 'rest', title: t('restCell') }, h('span', { 'aria-label': t('restCell') }, '·'));
             return h('td', { class: 'rest', title: t('restCell') }, h('s', {}, raw));

@@ -164,13 +164,6 @@ export class Player extends EventTarget {
     this.scheduler?.setTempo(rowsPerSecond);
   }
 
-  setVolume(volume: number): void {
-    this.volume = Math.min(1, Math.max(0, volume));
-    if (this.out && this.roll && this.ctx) {
-      this.out.master.gain.setTargetAtTime(masterGainFor(this.volume, this.roll.audibleLaneCount()), this.ctx.currentTime, 0.02);
-    }
-  }
-
   /** Loop between two sheet rows (inclusive, 0-based); null means the first or last row. */
   setLoop(on: boolean, startRow: number | null = null, endRow: number | null = null): void {
     this.loopRows = { on, start: startRow, end: endRow };

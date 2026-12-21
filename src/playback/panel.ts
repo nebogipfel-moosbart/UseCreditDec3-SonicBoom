@@ -142,7 +142,7 @@ export function mountPlayback(container: HTMLElement, options: PlaybackPanelOpti
   const changed = () => options.onSettingsChange?.(settings);
 
   function applyText(): void {
-    $('.dr-visually-hidden').textContent = lang === 'de' ? 'Wiedergabe' : 'Playback';
+    $('.dr-visually-hidden').textContent = t.heading;
     $('.dr-stop-label').textContent = t.stop;
     $('.dr-pos-label').textContent = t.position;
     $('.dr-tempo-label').textContent = t.tempo;
